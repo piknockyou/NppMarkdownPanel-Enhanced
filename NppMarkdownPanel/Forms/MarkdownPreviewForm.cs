@@ -86,24 +86,47 @@ OUTLINE_SCRIPT_PLACEHOLDER
                         },
                         startup: { typeset: false }
                     };
+                    window.mjdiag = function(message) {
+                        try {
+                            var d = document.getElementById('mj-diag');
+                            if (!d) {
+                                if (!document.body) { document.addEventListener('DOMContentLoaded', function() { window.mjdiag(message); }); return; }
+                                d = document.createElement('div');
+                                d.id = 'mj-diag';
+                                d.style.cssText = 'font:11px monospace;color:#8a8a8a;border-top:1px solid #292929;margin-top:16px;padding:6px';
+                                document.body.appendChild(d);
+                            }
+                            d.textContent += (d.textContent ? ' | ' : '') + message;
+                        } catch (e) { }
+                    };
+                    window.addEventListener('error', function(e) { window.mjdiag('page-error:' + (e.message || 'unknown')); });
                     </script>
-                    <script src=""http://markdownpanel-assets/mathjax/tex-chtml.js""></script>
+                    <script src=""http://markdownpanel-assets/mathjax/tex-chtml.js"" onload=""window.mjdiag('local-core-loaded')"" onerror=""window.mjdiag('local-core-FAILED')""></script>
                     <script>
                     window.typesetMath = function(root) {
                         if (!root || !window.MathJax || !MathJax.startup || !MathJax.typesetPromise) return Promise.resolve();
                         return MathJax.startup.promise
                             .then(function() { return MathJax.typesetPromise([root]); })
-                            .catch(function(error) { console.error('MathJax typesetting failed:', error); });
+                            .catch(function(error) { window.mjdiag('typeset-fail:' + (error && error.message || error)); console.error('MathJax typesetting failed:', error); });
                     };
                     window.clearTypesetMath = function(root) {
                         if (root && window.MathJax && MathJax.typesetClear) MathJax.typesetClear([root]);
                     };
                     setTimeout(function() {
-                        if (window.MathJax && MathJax.startup && MathJax.typesetPromise) return;
+                        if (window.MathJax && MathJax.startup && MathJax.typesetPromise) {
+                            window.mjdiag('startup-ok mjx=' + document.querySelectorAll('mjx-container').length);
+                            setTimeout(function() { window.mjdiag('after6s mjx=' + document.querySelectorAll('mjx-container').length); }, 6000);
+                            return;
+                        }
+                        window.mjdiag('fallback-fired');
                         if (window.MathJax && MathJax.loader && MathJax.loader.paths) MathJax.loader.paths.fonts = 'https://cdn.jsdelivr.net/npm/@mathjax';
                         var s = document.createElement('script');
                         s.src = 'https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js';
-                        s.onload = function() { if (window.typesetMath) window.typesetMath(document.body); };
+                        s.onload = function() {
+                            window.mjdiag('fallback-loaded');
+                            if (window.typesetMath) window.typesetMath(document.body).then(function() { window.mjdiag('typeset-done mjx=' + document.querySelectorAll('mjx-container').length); });
+                        };
+                        s.onerror = function() { window.mjdiag('fallback-FAILED'); };
                         document.head.appendChild(s);
                     }, 3000);
                     </script>";
