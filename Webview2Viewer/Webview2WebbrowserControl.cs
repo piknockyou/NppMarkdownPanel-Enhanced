@@ -106,11 +106,9 @@ namespace Webview2Viewer
                     var assetsRoot = Path.GetDirectoryName(typeof(Webview2WebbrowserControl).Assembly.Location);
                     webView.CoreWebView2.SetVirtualHostNameToFolderMapping(
                         "markdownpanel-assets", assetsRoot, CoreWebView2HostResourceAccessKind.Allow);
-                    try { File.WriteAllText(Path.Combine(Path.GetTempPath(), "nppmdp-webview-diag.txt"), "mapping set: " + assetsRoot + " | exists=" + Directory.Exists(assetsRoot)); } catch { }
                 }
-                catch (Exception ex)
+                catch (Exception)
                 {
-                    try { File.WriteAllText(Path.Combine(Path.GetTempPath(), "nppmdp-webview-diag.txt"), "mapping error: " + ex.ToString()); } catch { }
                 }
                 if (AfterInitCompletedAction != null) AfterInitCompletedAction();
             }
