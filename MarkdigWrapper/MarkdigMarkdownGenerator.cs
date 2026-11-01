@@ -19,12 +19,24 @@ namespace MarkdigWrapper
     {
         private static readonly HtmlSanitizer htmlSanitizer = new HtmlSanitizer();
 
+        // Matches \(...\) and \[...\] math delimiters so they can be rewritten into the
+        // $...$ / $$...$$ form before Markdig parses the text (Markdown would otherwise
+        // strip the backslashes as escapes and the math could never be rendered).
+        // Fenced code blocks and inline code spans are matched first and left untouched.
+        private static readonly Regex latexDelimiterRegex = new Regex(
+            @"(?<fence>^(?:```|~~~)[^\n]*\n(?:[\s\S]*?)(?:^(?:```|~~~)[^\n]*$|\z))" +
+            @"|(?<code>`[^`\r\n]*`)" +
+            @"|(?<disp>(?<!\\)\\\[(?<dcontent>[\s\S]*?)(?<!\\)\\\])" +
+            @"|(?<inl>(?<!\\)\\\((?<icontent>[^\r\n]*?)(?<!\\)\\\))",
+            RegexOptions.Multiline);
+
         public MarkdigMarkdownGenerator()
         {
             htmlSanitizer.AllowedAttributes.Add("data-line");
             htmlSanitizer.AllowedAttributes.Add("class");
             htmlSanitizer.AllowedAttributes.Add("id");
             htmlSanitizer.AllowedSchemes.Add("file");
+            htmlSanitizer.AllowedSchemes.Add("data");
         }
 
         public string ConvertToHtml(string markDownText, string filepath, bool supportEscapeCharsInUris)
@@ -64,6 +76,7 @@ namespace MarkdigWrapper
 
             try
             {
+                markDownText = ConvertLatexMathDelimiters(markDownText);
                 var document = Markdown.Parse(markDownText, pipeline, null);
 
                 SetLineNoAttributeOnAllBlocks(document);
@@ -84,7 +97,28 @@ namespace MarkdigWrapper
             if (supportEscapeCharsInUris) result = UnescapeImageUris(result);
             if (supportEscapeCharsInUris) result = UnescapeAnchorUris(result);
             result = htmlSanitizer.Sanitize(result);
+            result = InlineLocalImages(result);
             return result;
+        }
+
+        /// <summary>
+        /// Rewrites \(...\) and \[...\] math delimiters into $...$ / $$...$$ so that the
+        /// renderer's JavaScript sees them. Markdown would otherwise treat the backslashes
+        /// as escapes and strip them. Fenced code blocks and inline code spans are kept
+        /// verbatim; already-escaped delimiters (double backslash) are not touched.
+        /// </summary>
+        private static string ConvertLatexMathDelimiters(string markdown)
+        {
+            if (String.IsNullOrEmpty(markdown)) return markdown;
+            if (markdown.IndexOf("\\(", StringComparison.Ordinal) < 0 &&
+                markdown.IndexOf("\\[", StringComparison.Ordinal) < 0) return markdown;
+
+            return latexDelimiterRegex.Replace(markdown, match =>
+            {
+                if (match.Groups["disp"].Success) return "$$" + match.Groups["dcontent"].Value + "$$";
+                if (match.Groups["inl"].Success) return "$" + match.Groups["icontent"].Value + "$";
+                return match.Value;
+            });
         }
 
         private void SetLineNoAttributeOnAllBlocks(ContainerBlock rootBlock)
@@ -179,6 +213,58 @@ namespace MarkdigWrapper
                     return match.Value;
                 }
             });
+        }
+
+        private string InlineLocalImages(string html)
+        {
+            // Inline local image files as base64 data URIs so that images resolve
+            // regardless of their location relative to the document folder (the
+            // WebView2 virtual host only covers the document folder, so images
+            // in parent/absolute folders would otherwise fail to load). This also
+            // makes the preview fully offline and the exported HTML self-contained.
+            var regex = new Regex(@"src\s*=\s*\x22(file:///[^\x22]+)\x22", RegexOptions.IgnoreCase);
+            return regex.Replace(html, m =>
+            {
+                var src = m.Groups[1].Value;
+                try
+                {
+                    var uri = new Uri(src);
+                    var localPath = uri.LocalPath;
+                    if (string.IsNullOrEmpty(localPath) || !File.Exists(localPath))
+                        return m.Value;
+                    var fi = new FileInfo(localPath);
+                    if (fi.Length > 5 * 1024 * 1024)
+                        return m.Value;
+                    var mime = MimeFromExtension(fi.Extension.ToLowerInvariant());
+                    if (mime == null)
+                        return m.Value;
+                    var bytes = File.ReadAllBytes(localPath);
+                    var b64 = Convert.ToBase64String(bytes);
+                    return "src=\"data:" + mime + ";base64," + b64 + "\"";
+                }
+                catch
+                {
+                    return m.Value;
+                }
+            });
+        }
+
+        private static string MimeFromExtension(string ext)
+        {
+            switch (ext)
+            {
+                case ".png": return "image/png";
+                case ".jpg":
+                case ".jpeg": return "image/jpeg";
+                case ".gif": return "image/gif";
+                case ".webp": return "image/webp";
+                case ".svg": return "image/svg+xml";
+                case ".bmp": return "image/bmp";
+                case ".ico": return "image/x-icon";
+                case ".tif":
+                case ".tiff": return "image/tiff";
+                default: return null;
+            }
         }
     }
 }
