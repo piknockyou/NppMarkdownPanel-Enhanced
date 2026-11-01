@@ -38,6 +38,7 @@ MATH_RENDERER_HEAD_PLACEHOLDER
                 if(typeof mermaid!=='undefined'){{mermaid.run();}}
                 if(window.typesetMath){{window.typesetMath(document.body);}}
                 </script>
+READING_PANEL_PLACEHOLDER
                 </body>
             </html>
             ";
@@ -66,6 +67,7 @@ MATH_RENDERER_HEAD_PLACEHOLDER
                     <div id=""outline-main"" class=""outline-main markdown-body"">{3}</div>
                     <button id=""outline-toggle"" class=""outline-toggle"" title=""Toggle Outline"" onclick=""document.getElementById('outline-sidebar').classList.toggle('collapsed');this.classList.toggle('collapsed');"">&#9776;</button>
 OUTLINE_SCRIPT_PLACEHOLDER
+READING_PANEL_PLACEHOLDER
                     <script>
                     if(typeof mermaid!=='undefined'){{mermaid.run();}}
                     if(window.typesetMath){{window.typesetMath(document.getElementById('outline-main'));}}
@@ -368,6 +370,7 @@ OUTLINE_SCRIPT_PLACEHOLDER
             {
                 var invalidExtensionMessageBody = string.Format(MSG_NO_SUPPORTED_FILE_EXT, Path.GetFileName(filepath), settings.SupportedFileExt);
                 var invalidExtensionMessage = InjectMathRenderer(string.Format(htmlTemplate, Path.GetFileName(filepath), markdownStyleContent, defaultBodyStyle, invalidExtensionMessageBody), false);
+                invalidExtensionMessage = InjectReadingPanel(invalidExtensionMessage);
                 if (settings.ShowOutline)
                     invalidExtensionMessage = InjectOutlineScript(invalidExtensionMessage);
 
@@ -387,6 +390,9 @@ OUTLINE_SCRIPT_PLACEHOLDER
                 markdownHtmlFileExport = InjectOutlineScript(markdownHtmlFileExport);
                 markdownHtmlFileExportWithLightTheme = InjectOutlineScript(markdownHtmlFileExportWithLightTheme);
             }
+            markdownHtmlBrowser = InjectReadingPanel(markdownHtmlBrowser);
+            markdownHtmlFileExport = InjectReadingPanel(markdownHtmlFileExport);
+            markdownHtmlFileExportWithLightTheme = InjectReadingPanel(markdownHtmlFileExportWithLightTheme);
 
             return new RenderResult(markdownHtmlBrowser, markdownHtmlFileExport, resultForBrowser, markdownStyleContent, markdownHtmlFileExportWithLightTheme);
         }
@@ -588,6 +594,25 @@ OUTLINE_SCRIPT_PLACEHOLDER
         private static string InjectOutlineScript(string html)
         {
             return html.Replace("OUTLINE_SCRIPT_PLACEHOLDER", OUTLINE_SCRIPT);
+        }
+
+        private string GetReadingPanelScript()
+        {
+            // Zoom and width controls share the VS Code reading contract: the
+            // theme consumes --vsc-reading-* variables, this script sets them.
+            // The file ships with the theme (the installer copies it next to
+            // the CSS); a missing file leaves the preview without controls,
+            // never broken.
+            var assemblyPath = Path.GetDirectoryName(Assembly.GetAssembly(GetType()).Location);
+            var panelPath = assemblyPath + "\\reading-panel.js";
+            if (!File.Exists(panelPath))
+                return "";
+            return "<script>" + File.ReadAllText(panelPath) + "</script>";
+        }
+
+        private string InjectReadingPanel(string html)
+        {
+            return html.Replace("READING_PANEL_PLACEHOLDER", GetReadingPanelScript());
         }
 
         private static string InjectMathRenderer(string html, bool forExport)
