@@ -642,6 +642,7 @@ READING_PANEL_PLACEHOLDER
         private string InjectStockCss(string html)
         {
             return html.Replace("STOCK_CSS_PLACEHOLDER", GetStockCss());
+        }
 
         private string GetLightCss()
         {
@@ -659,7 +660,6 @@ READING_PANEL_PLACEHOLDER
         private string InjectLightCss(string html)
         {
             return html.Replace("LIGHT_CSS_PLACEHOLDER", GetLightCss());
-        }
         }
 
         private static string InjectMathRenderer(string html, bool forExport)
