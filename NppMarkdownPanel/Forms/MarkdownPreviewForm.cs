@@ -28,6 +28,7 @@ namespace NppMarkdownPanel.Forms
                     </style>
 STOCK_CSS_PLACEHOLDER
 LIGHT_CSS_PLACEHOLDER
+DARK_NEUTRAL_CSS_PLACEHOLDER
                     <script src=""https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"" onerror=""this.remove();""></script>
                     <script>
                     if(typeof mermaid!=='undefined'){{mermaid.initialize({{ startOnLoad: false }});}}
@@ -57,6 +58,7 @@ READING_PANEL_PLACEHOLDER
                     </style>
 STOCK_CSS_PLACEHOLDER
 LIGHT_CSS_PLACEHOLDER
+DARK_NEUTRAL_CSS_PLACEHOLDER
                     <script src=""https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"" onerror=""this.remove();""></script>
                     <script>
                     if(typeof mermaid!=='undefined'){{mermaid.initialize({{ startOnLoad: false }});}}
@@ -377,6 +379,7 @@ READING_PANEL_PLACEHOLDER
                 invalidExtensionMessage = InjectReadingPanel(invalidExtensionMessage);
                 invalidExtensionMessage = InjectStockCss(invalidExtensionMessage);
                 invalidExtensionMessage = InjectLightCss(invalidExtensionMessage);
+                                invalidExtensionMessage = InjectDarkNeutralCss(invalidExtensionMessage);
                 if (settings.ShowOutline)
                     invalidExtensionMessage = InjectOutlineScript(invalidExtensionMessage);
 
@@ -401,10 +404,13 @@ READING_PANEL_PLACEHOLDER
             markdownHtmlFileExportWithLightTheme = InjectReadingPanel(markdownHtmlFileExportWithLightTheme);
             markdownHtmlBrowser = InjectStockCss(markdownHtmlBrowser);
             markdownHtmlBrowser = InjectLightCss(markdownHtmlBrowser);
+                        markdownHtmlBrowser = InjectDarkNeutralCss(markdownHtmlBrowser);
             markdownHtmlFileExport = InjectStockCss(markdownHtmlFileExport);
             markdownHtmlFileExport = InjectLightCss(markdownHtmlFileExport);
+                        markdownHtmlFileExport = InjectDarkNeutralCss(markdownHtmlFileExport);
             markdownHtmlFileExportWithLightTheme = InjectStockCss(markdownHtmlFileExportWithLightTheme);
             markdownHtmlFileExportWithLightTheme = InjectLightCss(markdownHtmlFileExportWithLightTheme);
+                        markdownHtmlFileExportWithLightTheme = InjectDarkNeutralCss(markdownHtmlFileExportWithLightTheme);
 
             return new RenderResult(markdownHtmlBrowser, markdownHtmlFileExport, resultForBrowser, markdownStyleContent, markdownHtmlFileExportWithLightTheme);
         }
@@ -660,6 +666,24 @@ READING_PANEL_PLACEHOLDER
         private string InjectLightCss(string html)
         {
             return html.Replace("LIGHT_CSS_PLACEHOLDER", GetLightCss());
+        }
+
+        private string GetDarkNeutralCss()
+        {
+            // Generated neutral-dark companion to the custom theme
+            // (see assets/theme/emit_dark.py); installed beside
+            // style.css by the installer. A missing file hides the
+            // dark option, never breaks the page.
+            var assemblyPath = Path.GetDirectoryName(Assembly.GetAssembly(GetType()).Location);
+            var darkNeutralPath = assemblyPath + "\style-dark-neutral.css";
+            if (!File.Exists(darkNeutralPath))
+                return "";
+            return "<style id=\"npp-reading-dark\" type=\"text/css\">" + File.ReadAllText(darkNeutralPath) + "</style>";
+        }
+
+        private string InjectDarkNeutralCss(string html)
+        {
+            return html.Replace("DARK_NEUTRAL_CSS_PLACEHOLDER", GetDarkNeutralCss());
         }
 
         private static string InjectMathRenderer(string html, bool forExport)
