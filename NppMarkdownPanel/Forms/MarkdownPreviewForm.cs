@@ -23,9 +23,10 @@ namespace NppMarkdownPanel.Forms
                     <meta http-equiv=""X-UA-Compatible"" content=""IE=edge""></meta>
                     <meta http-equiv=""content-type"" content=""text/html; charset=utf-8""></meta>
                     <title>{0}</title>
-                    <style type=""text/css"">
+                    <style id=""npp-reading-theme"" type=""text/css"">
                     {1}
                     </style>
+STOCK_CSS_PLACEHOLDER
                     <script src=""https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"" onerror=""this.remove();""></script>
                     <script>
                     if(typeof mermaid!=='undefined'){{mermaid.initialize({{ startOnLoad: false }});}}
@@ -50,9 +51,10 @@ READING_PANEL_PLACEHOLDER
                     <meta http-equiv=""X-UA-Compatible"" content=""IE=edge""></meta>
                     <meta http-equiv=""content-type"" content=""text/html; charset=utf-8""></meta>
                     <title>{0}</title>
-                    <style type=""text/css"">
+                    <style id=""npp-reading-theme"" type=""text/css"">
                     {1}
                     </style>
+STOCK_CSS_PLACEHOLDER
                     <script src=""https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"" onerror=""this.remove();""></script>
                     <script>
                     if(typeof mermaid!=='undefined'){{mermaid.initialize({{ startOnLoad: false }});}}
@@ -371,6 +373,7 @@ READING_PANEL_PLACEHOLDER
                 var invalidExtensionMessageBody = string.Format(MSG_NO_SUPPORTED_FILE_EXT, Path.GetFileName(filepath), settings.SupportedFileExt);
                 var invalidExtensionMessage = InjectMathRenderer(string.Format(htmlTemplate, Path.GetFileName(filepath), markdownStyleContent, defaultBodyStyle, invalidExtensionMessageBody), false);
                 invalidExtensionMessage = InjectReadingPanel(invalidExtensionMessage);
+                invalidExtensionMessage = InjectStockCss(invalidExtensionMessage);
                 if (settings.ShowOutline)
                     invalidExtensionMessage = InjectOutlineScript(invalidExtensionMessage);
 
@@ -393,6 +396,9 @@ READING_PANEL_PLACEHOLDER
             markdownHtmlBrowser = InjectReadingPanel(markdownHtmlBrowser);
             markdownHtmlFileExport = InjectReadingPanel(markdownHtmlFileExport);
             markdownHtmlFileExportWithLightTheme = InjectReadingPanel(markdownHtmlFileExportWithLightTheme);
+            markdownHtmlBrowser = InjectStockCss(markdownHtmlBrowser);
+            markdownHtmlFileExport = InjectStockCss(markdownHtmlFileExport);
+            markdownHtmlFileExportWithLightTheme = InjectStockCss(markdownHtmlFileExportWithLightTheme);
 
             return new RenderResult(markdownHtmlBrowser, markdownHtmlFileExport, resultForBrowser, markdownStyleContent, markdownHtmlFileExportWithLightTheme);
         }
@@ -613,6 +619,23 @@ READING_PANEL_PLACEHOLDER
         private string InjectReadingPanel(string html)
         {
             return html.Replace("READING_PANEL_PLACEHOLDER", GetReadingPanelScript());
+        }
+
+        private string GetStockCss()
+        {
+            // Upstream stylesheet preserved by the installer as
+            // style-upstream.css; feeds the theme switch in the reading
+            // panel. A missing file hides the switch, never breaks the page.
+            var assemblyPath = Path.GetDirectoryName(Assembly.GetAssembly(GetType()).Location);
+            var stockPath = assemblyPath + "\\style-upstream.css";
+            if (!File.Exists(stockPath))
+                return "";
+            return "<style id=\"npp-reading-stock\" type=\"text/css\">" + File.ReadAllText(stockPath) + "</style>";
+        }
+
+        private string InjectStockCss(string html)
+        {
+            return html.Replace("STOCK_CSS_PLACEHOLDER", GetStockCss());
         }
 
         private static string InjectMathRenderer(string html, bool forExport)
