@@ -27,6 +27,7 @@ namespace NppMarkdownPanel.Forms
                     {1}
                     </style>
 STOCK_CSS_PLACEHOLDER
+LIGHT_CSS_PLACEHOLDER
                     <script src=""https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"" onerror=""this.remove();""></script>
                     <script>
                     if(typeof mermaid!=='undefined'){{mermaid.initialize({{ startOnLoad: false }});}}
@@ -55,6 +56,7 @@ READING_PANEL_PLACEHOLDER
                     {1}
                     </style>
 STOCK_CSS_PLACEHOLDER
+LIGHT_CSS_PLACEHOLDER
                     <script src=""https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"" onerror=""this.remove();""></script>
                     <script>
                     if(typeof mermaid!=='undefined'){{mermaid.initialize({{ startOnLoad: false }});}}
@@ -374,6 +376,7 @@ READING_PANEL_PLACEHOLDER
                 var invalidExtensionMessage = InjectMathRenderer(string.Format(htmlTemplate, Path.GetFileName(filepath), markdownStyleContent, defaultBodyStyle, invalidExtensionMessageBody), false);
                 invalidExtensionMessage = InjectReadingPanel(invalidExtensionMessage);
                 invalidExtensionMessage = InjectStockCss(invalidExtensionMessage);
+                invalidExtensionMessage = InjectLightCss(invalidExtensionMessage);
                 if (settings.ShowOutline)
                     invalidExtensionMessage = InjectOutlineScript(invalidExtensionMessage);
 
@@ -397,8 +400,11 @@ READING_PANEL_PLACEHOLDER
             markdownHtmlFileExport = InjectReadingPanel(markdownHtmlFileExport);
             markdownHtmlFileExportWithLightTheme = InjectReadingPanel(markdownHtmlFileExportWithLightTheme);
             markdownHtmlBrowser = InjectStockCss(markdownHtmlBrowser);
+            markdownHtmlBrowser = InjectLightCss(markdownHtmlBrowser);
             markdownHtmlFileExport = InjectStockCss(markdownHtmlFileExport);
+            markdownHtmlFileExport = InjectLightCss(markdownHtmlFileExport);
             markdownHtmlFileExportWithLightTheme = InjectStockCss(markdownHtmlFileExportWithLightTheme);
+            markdownHtmlFileExportWithLightTheme = InjectLightCss(markdownHtmlFileExportWithLightTheme);
 
             return new RenderResult(markdownHtmlBrowser, markdownHtmlFileExport, resultForBrowser, markdownStyleContent, markdownHtmlFileExportWithLightTheme);
         }
@@ -636,6 +642,24 @@ READING_PANEL_PLACEHOLDER
         private string InjectStockCss(string html)
         {
             return html.Replace("STOCK_CSS_PLACEHOLDER", GetStockCss());
+
+        private string GetLightCss()
+        {
+            // Generated light companion to the custom theme
+            // (see assets/theme/emit_light.py); installed beside
+            // style.css by the installer. A missing file hides the
+            // light option, never breaks the page.
+            var assemblyPath = Path.GetDirectoryName(Assembly.GetAssembly(GetType()).Location);
+            var lightPath = assemblyPath + "\\style-light.css";
+            if (!File.Exists(lightPath))
+                return "";
+            return "<style id=\"npp-reading-light\" type=\"text/css\">" + File.ReadAllText(lightPath) + "</style>";
+        }
+
+        private string InjectLightCss(string html)
+        {
+            return html.Replace("LIGHT_CSS_PLACEHOLDER", GetLightCss());
+        }
         }
 
         private static string InjectMathRenderer(string html, bool forExport)
