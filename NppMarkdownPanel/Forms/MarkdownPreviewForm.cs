@@ -675,7 +675,7 @@ READING_PANEL_PLACEHOLDER
             // style.css by the installer. A missing file hides the
             // dark option, never breaks the page.
             var assemblyPath = Path.GetDirectoryName(Assembly.GetAssembly(GetType()).Location);
-            var darkNeutralPath = assemblyPath + "\style-dark-neutral.css";
+            var darkNeutralPath = assemblyPath + "\\style-dark-neutral.css";
             if (!File.Exists(darkNeutralPath))
                 return "";
             return "<style id=\"npp-reading-dark\" type=\"text/css\">" + File.ReadAllText(darkNeutralPath) + "</style>";
