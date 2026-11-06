@@ -231,7 +231,6 @@ READING_PANEL_PLACEHOLDER
         private int renderGeneration;
 
         private string htmlContentForExport;
-        private string htmlBodyForClipboard;
         private string currentMarkdownText;
         private Settings settings;
         private string currentFilePath;
@@ -402,7 +401,7 @@ READING_PANEL_PLACEHOLDER
                 if (settings.ShowOutline)
                     invalidExtensionMessage = InjectOutlineScript(invalidExtensionMessage);
 
-                return new RenderResult(invalidExtensionMessage, invalidExtensionMessage, invalidExtensionMessageBody, invalidExtensionMessageBody, markdownStyleContent);
+                return new RenderResult(invalidExtensionMessage, invalidExtensionMessage, invalidExtensionMessageBody, markdownStyleContent);
             }
 
             var resultForBrowser = markdownService.ConvertToHtml(currentText, filepath, true);
@@ -433,7 +432,7 @@ READING_PANEL_PLACEHOLDER
             markdownHtmlFileExport = InjectLightCss(markdownHtmlFileExport);
                         markdownHtmlFileExport = InjectDarkNeutralCss(markdownHtmlFileExport);
 
-            return new RenderResult(markdownHtmlBrowser, markdownHtmlFileExport, resultForExport, resultForBrowser, markdownStyleContent);
+            return new RenderResult(markdownHtmlBrowser, markdownHtmlFileExport, resultForBrowser, markdownStyleContent);
         }
 
         private string GetCssContent(bool forceLightTheme = false)
@@ -475,8 +474,6 @@ READING_PANEL_PLACEHOLDER
                     {
                         webbrowserControl.SetContent(renderedText.Result.ResultForBrowser, renderedText.Result.ResultBody, renderedText.Result.ResultStyle, currentFilePath);
                         htmlContentForExport = renderedText.Result.ResultForExport;
-                        try { File.WriteAllText(@"C:\Users\pikno\AppData\Local\Temp\opencode\reader-export.html", htmlContentForExport); } catch (Exception) { }
-                        htmlBodyForClipboard = renderedText.Result.ResultExportBody;
                         currentMarkdownText = currentText;
                         if (!String.IsNullOrWhiteSpace(settings.HtmlFileName))
                         {
@@ -579,33 +576,31 @@ READING_PANEL_PLACEHOLDER
 
         private void CopyExportToClipboard()
         {
-            // A paste wants content, not an application: the rendered
-            // body with the light stylesheet, so it reads on white in any
-            // editor. No scripts, no panel, no theme switching.
-            var lightCss = GetLightCss();
-            var style = string.IsNullOrEmpty(lightCss) ? GetCssContent() : ExtractCss(lightCss);
-            var document = "<!doctype html><html><head><meta charset=\"utf-8\"><style>"
-                + style + "</style></head><body class=\"markdown-body\">"
-                + htmlBodyForClipboard + "</body></html>";
+            // Exactly what Save writes: the same document reaches the
+            // clipboard as CF_HTML, with the Markdown source as the plain
+            // text flavour (rendered math glyphs are unreadable as text).
             try
             {
-                ClipboardHelper.CopyToClipboard(document, PlainTextOf(htmlBodyForClipboard));
+                var data = ClipboardHelper.CreateDataObject(htmlContentForExport, currentMarkdownText ?? "");
+                for (int attempt = 0; ; attempt++)
+                {
+                    try
+                    {
+                        Clipboard.SetDataObject(data, true);
+                        break;
+                    }
+                    catch (Exception)
+                    {
+                        if (attempt >= 4) throw;
+                        System.Threading.Thread.Sleep(120);
+                    }
+                }
                 PostPanelResult("copy-html", true, "Copied");
             }
             catch (Exception error)
             {
                 PostPanelResult("copy-html", false, "Could not copy: " + error.Message);
             }
-        }
-
-        private static string ExtractCss(string styleElement)
-        {
-            // GetLightCss wraps the stylesheet in its style element; the
-            // clipboard document needs the bare rules.
-            var open = styleElement.IndexOf('>');
-            var close = styleElement.LastIndexOf("</style>", StringComparison.OrdinalIgnoreCase);
-            if (open < 0 || close <= open) return styleElement;
-            return styleElement.Substring(open + 1, close - open - 1);
         }
 
         private static string PlainTextOf(string html)
