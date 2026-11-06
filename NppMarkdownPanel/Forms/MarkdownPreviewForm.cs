@@ -366,6 +366,7 @@ READING_PANEL_PLACEHOLDER
                 // One document, three destinations: the same export HTML
                 // is written, copied or printed.
                 if (action == "save-html") ShowSaveAs();
+                else if (action == "copy-markdown") CopyMarkdownToClipboard();
                 else if (action == "copy-html") CopyExportToClipboard();
                 else if (action == "export-pdf") ExportToPdf();
             };
@@ -571,6 +572,37 @@ READING_PANEL_PLACEHOLDER
             if (!string.IsNullOrEmpty(filename))
             {
                 File.WriteAllText(filename, htmlContentForExport);
+            }
+        }
+
+        private void CopyMarkdownToClipboard()
+        {
+            // The source text, exactly as the editor holds it.
+            try
+            {
+                SetClipboardTextWithRetry(currentMarkdownText ?? "");
+                PostPanelResult("copy-markdown", true, "Copied");
+            }
+            catch (Exception error)
+            {
+                PostPanelResult("copy-markdown", false, "Could not copy: " + error.Message);
+            }
+        }
+
+        private static void SetClipboardTextWithRetry(string text)
+        {
+            for (int attempt = 0; ; attempt++)
+            {
+                try
+                {
+                    Clipboard.SetText(text);
+                    return;
+                }
+                catch (Exception)
+                {
+                    if (attempt >= 4) throw;
+                    System.Threading.Thread.Sleep(120);
+                }
             }
         }
 
