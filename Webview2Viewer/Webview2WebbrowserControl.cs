@@ -524,10 +524,19 @@ namespace Webview2Viewer
 
         public void PostMessageToPage(string message)
         {
+            try { System.IO.File.AppendAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "npp-panel-post.log"), DateTime.Now.ToString("HH:mm:ss") + " initialized=" + IsInitialized() + " " + message + System.Environment.NewLine); } catch (Exception) { }
             if (!IsInitialized()) return;
             ExecuteWebviewAction(new Action(() =>
             {
-                webView.CoreWebView2.PostWebMessageAsString(message);
+                try
+                {
+                    webView.CoreWebView2.PostWebMessageAsString(message);
+                    try { System.IO.File.AppendAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "npp-panel-post.log"), "  posted ok" + System.Environment.NewLine); } catch (Exception) { }
+                }
+                catch (Exception postError)
+                {
+                    try { System.IO.File.AppendAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "npp-panel-post.log"), "  post failed: " + postError.GetType().Name + ": " + postError.Message + System.Environment.NewLine); } catch (Exception) { }
+                }
             }));
         }
 
