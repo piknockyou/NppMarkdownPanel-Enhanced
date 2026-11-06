@@ -577,25 +577,35 @@ READING_PANEL_PLACEHOLDER
 
         private void CopyMarkdownToClipboard()
         {
-            // The source text, exactly as the editor holds it.
+            // The source text, exactly as the editor holds it. The plain
+            // Clipboard.SetText call failed on the live build (the button
+            // stayed busy and the clipboard never changed), so both copy
+            // actions share the data-object path the HTML copy proves.
             try
             {
-                SetClipboardTextWithRetry(currentMarkdownText ?? "");
+                var text = currentMarkdownText ?? "";
+                if (text.Length == 0)
+                    throw new InvalidOperationException("The document text is not ready yet.");
+                var data = new DataObject();
+                data.SetData(DataFormats.Text, text);
+                data.SetData(DataFormats.UnicodeText, text);
+                SetClipboardDataWithRetry(data);
                 PostPanelResult("copy-markdown", true, "Copied");
             }
             catch (Exception error)
             {
+                LogPanelFailure("copy-markdown", error);
                 PostPanelResult("copy-markdown", false, "Could not copy: " + error.Message);
             }
         }
 
-        private static void SetClipboardTextWithRetry(string text)
+        private static void SetClipboardDataWithRetry(DataObject data)
         {
             for (int attempt = 0; ; attempt++)
             {
                 try
                 {
-                    Clipboard.SetText(text);
+                    Clipboard.SetDataObject(data, true);
                     return;
                 }
                 catch (Exception)
@@ -609,41 +619,35 @@ READING_PANEL_PLACEHOLDER
         private void CopyExportToClipboard()
         {
             // Exactly what Save writes: the same document reaches the
-            // clipboard as CF_HTML, with the Markdown source as the plain
-            // text flavour (rendered math glyphs are unreadable as text).
+            // clipboard as CF_HTML. Its text flavour is the HTML source
+            // itself, so a plain-text paste is the saved file, not the
+            // Markdown that produced it.
             try
             {
-                var data = ClipboardHelper.CreateDataObject(htmlContentForExport, currentMarkdownText ?? "");
-                for (int attempt = 0; ; attempt++)
-                {
-                    try
-                    {
-                        Clipboard.SetDataObject(data, true);
-                        break;
-                    }
-                    catch (Exception)
-                    {
-                        if (attempt >= 4) throw;
-                        System.Threading.Thread.Sleep(120);
-                    }
-                }
+                var data = ClipboardHelper.CreateDataObject(htmlContentForExport, htmlContentForExport);
+                SetClipboardDataWithRetry(data);
                 PostPanelResult("copy-html", true, "Copied");
             }
             catch (Exception error)
             {
+                LogPanelFailure("copy-html", error);
                 PostPanelResult("copy-html", false, "Could not copy: " + error.Message);
             }
         }
 
-        private static string PlainTextOf(string html)
+        private static void LogPanelFailure(string action, Exception error)
         {
-            // The fallback flavour for apps that take no HTML: the body
-            // fragment without its tags, entities decoded.
-            if (string.IsNullOrEmpty(html)) return "";
-            var text = System.Text.RegularExpressions.Regex.Replace(html, "<(script|style)[^>]*>[\\s\\S]*?</\\1>", " ", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-            text = System.Text.RegularExpressions.Regex.Replace(text, "<[^>]+>", "\n");
-            text = System.Net.WebUtility.HtmlDecode(text);
-            return System.Text.RegularExpressions.Regex.Replace(text, "(\\r?\\n){3,}", "\\n\\n").Trim();
+            // A failed copy leaves no trace on screen; the temp log is the
+            // only place the reason survives for the next look.
+            try
+            {
+                System.IO.File.AppendAllText(
+                    System.IO.Path.Combine(System.IO.Path.GetTempPath(), "NppMarkdownPanel-actions.log"),
+                    DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " " + action + ": " + error.GetType().Name + ": " + error.Message + Environment.NewLine);
+            }
+            catch (Exception)
+            {
+            }
         }
 
         private void PostPanelResult(string action, bool ok, string message)
