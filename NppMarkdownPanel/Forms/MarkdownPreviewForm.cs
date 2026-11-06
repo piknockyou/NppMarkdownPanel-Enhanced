@@ -402,7 +402,7 @@ READING_PANEL_PLACEHOLDER
                 if (settings.ShowOutline)
                     invalidExtensionMessage = InjectOutlineScript(invalidExtensionMessage);
 
-                return new RenderResult(invalidExtensionMessage, invalidExtensionMessage, invalidExtensionMessageBody, markdownStyleContent);
+                return new RenderResult(invalidExtensionMessage, invalidExtensionMessage, invalidExtensionMessageBody, invalidExtensionMessageBody, markdownStyleContent);
             }
 
             var resultForBrowser = markdownService.ConvertToHtml(currentText, filepath, true);
@@ -419,12 +419,12 @@ READING_PANEL_PLACEHOLDER
             }
             markdownHtmlBrowser = InjectReadingDefaults(markdownHtmlBrowser);
             markdownHtmlBrowser = InjectReadingPanel(markdownHtmlBrowser);
-            // One export document: clean content in the author's current
-            // theme, no reading chrome. The PDF prints the live preview,
-            // where a print stylesheet hides the controls instead.
-            markdownHtmlFileExport = InjectReadingDefaults(markdownHtmlFileExport, true);
-            markdownHtmlFileExport = InjectReadingPanel(markdownHtmlFileExport, true);
-            markdownHtmlFileExport = ApplyExportTheme(markdownHtmlFileExport);
+            // The export is a standalone reader: reading panel with its
+            // outline, all four theme styles so the switch works, and the
+            // author's current theme as the starting point. The native
+            // outline belongs to the host and never travels.
+            markdownHtmlFileExport = InjectReadingDefaults(markdownHtmlFileExport);
+            markdownHtmlFileExport = InjectReadingPanel(markdownHtmlFileExport);
             markdownHtmlFileExport = RemoveNativeOutline(markdownHtmlFileExport);
             markdownHtmlBrowser = InjectStockCss(markdownHtmlBrowser);
             markdownHtmlBrowser = InjectLightCss(markdownHtmlBrowser);
@@ -433,7 +433,7 @@ READING_PANEL_PLACEHOLDER
             markdownHtmlFileExport = InjectLightCss(markdownHtmlFileExport);
                         markdownHtmlFileExport = InjectDarkNeutralCss(markdownHtmlFileExport);
 
-            return new RenderResult(markdownHtmlBrowser, markdownHtmlFileExport, resultForBrowser, markdownStyleContent);
+            return new RenderResult(markdownHtmlBrowser, markdownHtmlFileExport, resultForExport, resultForBrowser, markdownStyleContent);
         }
 
         private string GetCssContent(bool forceLightTheme = false)
@@ -475,7 +475,7 @@ READING_PANEL_PLACEHOLDER
                     {
                         webbrowserControl.SetContent(renderedText.Result.ResultForBrowser, renderedText.Result.ResultBody, renderedText.Result.ResultStyle, currentFilePath);
                         htmlContentForExport = renderedText.Result.ResultForExport;
-                        htmlBodyForClipboard = renderedText.Result.ResultBody;
+                        htmlBodyForClipboard = renderedText.Result.ResultExportBody;
                         currentMarkdownText = currentText;
                         if (!String.IsNullOrWhiteSpace(settings.HtmlFileName))
                         {
@@ -578,17 +578,33 @@ READING_PANEL_PLACEHOLDER
 
         private void CopyExportToClipboard()
         {
-            // The clipboard can refuse the flush while another app holds it;
-            // the panel still gets an answer either way.
+            // A paste wants content, not an application: the rendered
+            // body with the light stylesheet, so it reads on white in any
+            // editor. No scripts, no panel, no theme switching.
+            var lightCss = GetLightCss();
+            var style = string.IsNullOrEmpty(lightCss) ? GetCssContent() : ExtractCss(lightCss);
+            var document = "<!doctype html><html><head><meta charset=\"utf-8\"><style>"
+                + style + "</style></head><body class=\"markdown-body\">"
+                + htmlBodyForClipboard + "</body></html>";
             try
             {
-                ClipboardHelper.CopyToClipboard(htmlContentForExport, PlainTextOf(htmlBodyForClipboard));
+                ClipboardHelper.CopyToClipboard(document, PlainTextOf(htmlBodyForClipboard));
                 PostPanelResult("copy-html", true, "Copied");
             }
             catch (Exception error)
             {
                 PostPanelResult("copy-html", false, "Could not copy: " + error.Message);
             }
+        }
+
+        private static string ExtractCss(string styleElement)
+        {
+            // GetLightCss wraps the stylesheet in its style element; the
+            // clipboard document needs the bare rules.
+            var open = styleElement.IndexOf('>');
+            var close = styleElement.LastIndexOf("</style>", StringComparison.OrdinalIgnoreCase);
+            if (open < 0 || close <= open) return styleElement;
+            return styleElement.Substring(open + 1, close - open - 1);
         }
 
         private static string PlainTextOf(string html)
@@ -723,22 +739,6 @@ READING_PANEL_PLACEHOLDER
                 if (toggleEnd >= 0)
                     html = html.Remove(toggle, toggleEnd - toggle + "</button>".Length);
             }
-            return html;
-        }
-
-        private string ApplyExportTheme(string html)
-        {
-            // Without the panel nothing disables the other theme styles, so
-            // the last one in the file would always win. Pin the author's
-            // current theme by disabling the rest server-side; missing
-            // style blocks (theme file absent) are a no-op.
-            var theme = settings.ReadingTheme;
-            if (theme != "vercel" && theme != "dark" && theme != "light" && theme != "default")
-                theme = "vercel";
-            if (theme != "vercel") html = html.Replace("<style id=\"npp-reading-theme\"", "<style id=\"npp-reading-theme\" disabled");
-            if (theme != "default") html = html.Replace("<style id=\"npp-reading-stock\"", "<style id=\"npp-reading-stock\" disabled");
-            if (theme != "light") html = html.Replace("<style id=\"npp-reading-light\"", "<style id=\"npp-reading-light\" disabled");
-            if (theme != "dark") html = html.Replace("<style id=\"npp-reading-dark\"", "<style id=\"npp-reading-dark\" disabled");
             return html;
         }
 
