@@ -25,6 +25,7 @@ namespace Webview2Viewer
         public Action AfterInitCompletedAction { get; set; }
         public Action<int> CheckboxToggleAction { get; set; }
         public Action<int> RadioToggleAction { get; set; }
+        public Action<string, string> ReadingSettingsChangedAction { get; set; }
 
         private string currentBody;
         private string currentStyle;
@@ -443,6 +444,19 @@ namespace Webview2Viewer
                         if (RadioToggleAction != null)
                         {
                             RadioToggleAction(lineNo);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                    }
+                }
+                else if (action == "readingSetting" && splittedParams.Length > 2)
+                {
+                    try
+                    {
+                        if (ReadingSettingsChangedAction != null)
+                        {
+                            ReadingSettingsChangedAction(splittedParams[1], splittedParams[2]);
                         }
                     }
                     catch (Exception ex)

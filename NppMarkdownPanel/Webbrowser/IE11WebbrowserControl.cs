@@ -23,6 +23,7 @@ namespace NppMarkdownPanel.Webbrowser
         public Action AfterInitCompletedAction { get; set; }
         public Action<int> CheckboxToggleAction { get; set; }
         public Action<int> RadioToggleAction { get; set; }
+        public Action<string, string> ReadingSettingsChangedAction { get; set; }
 
         private Action<string> openLocalFileInNppAction;
 

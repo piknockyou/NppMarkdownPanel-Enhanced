@@ -41,6 +41,7 @@ MATH_RENDERER_HEAD_PLACEHOLDER
                 if(typeof mermaid!=='undefined'){{mermaid.run();}}
                 if(window.typesetMath){{window.typesetMath(document.body);}}
                 </script>
+READING_DEFAULTS_PLACEHOLDER
 READING_PANEL_PLACEHOLDER
                 </body>
             </html>
@@ -73,6 +74,7 @@ MATH_RENDERER_HEAD_PLACEHOLDER
                     <div id=""outline-main"" class=""outline-main markdown-body"">{3}</div>
                     <button id=""outline-toggle"" class=""outline-toggle"" title=""Toggle Outline"" onclick=""document.getElementById('outline-sidebar').classList.toggle('collapsed');this.classList.toggle('collapsed');"">&#9776;</button>
 OUTLINE_SCRIPT_PLACEHOLDER
+READING_DEFAULTS_PLACEHOLDER
 READING_PANEL_PLACEHOLDER
                     <script>
                     if(typeof mermaid!=='undefined'){{mermaid.run();}}
@@ -364,6 +366,18 @@ READING_PANEL_PLACEHOLDER
             webbrowserControl.StatusTextChangedAction = (status) => { toolStripStatusLabel1.Text = status; };
             webbrowserControl.CheckboxToggleAction = checkboxToggleHandler;
             webbrowserControl.RadioToggleAction = radioToggleHandler;
+            webbrowserControl.ReadingSettingsChangedAction = (key, value) =>
+            {
+                if (key == "zoom" && double.TryParse(value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var zoom))
+                    settings.ReadingZoom = Math.Max(0.6, Math.Min(2.0, zoom));
+                else if (key == "width" && int.TryParse(value, out var width))
+                    settings.ReadingWidth = Math.Max(320, Math.Min(2400, width));
+                else if (key == "theme" && (value == "vercel" || value == "dark" || value == "light" || value == "default"))
+                    settings.ReadingTheme = value;
+                else return;
+                if (readingSettingsSaver != null)
+                    readingSettingsSaver(key, value);
+            };
         }
 
         private RenderResult RenderHtmlInternal(string currentText, string filepath)
@@ -376,6 +390,7 @@ READING_PANEL_PLACEHOLDER
             {
                 var invalidExtensionMessageBody = string.Format(MSG_NO_SUPPORTED_FILE_EXT, Path.GetFileName(filepath), settings.SupportedFileExt);
                 var invalidExtensionMessage = InjectMathRenderer(string.Format(htmlTemplate, Path.GetFileName(filepath), markdownStyleContent, defaultBodyStyle, invalidExtensionMessageBody), false);
+                invalidExtensionMessage = InjectReadingDefaults(invalidExtensionMessage);
                 invalidExtensionMessage = InjectReadingPanel(invalidExtensionMessage);
                 invalidExtensionMessage = InjectStockCss(invalidExtensionMessage);
                 invalidExtensionMessage = InjectLightCss(invalidExtensionMessage);
@@ -399,9 +414,16 @@ READING_PANEL_PLACEHOLDER
                 markdownHtmlFileExport = InjectOutlineScript(markdownHtmlFileExport);
                 markdownHtmlFileExportWithLightTheme = InjectOutlineScript(markdownHtmlFileExportWithLightTheme);
             }
+            // Live preview only: saved HTML, clipboard HTML and the
+            // light-theme export must not contain the floating controls.
+            // The exported PDF prints the live preview, where a print
+            // stylesheet in the panel hides it instead.
+            markdownHtmlBrowser = InjectReadingDefaults(markdownHtmlBrowser);
             markdownHtmlBrowser = InjectReadingPanel(markdownHtmlBrowser);
-            markdownHtmlFileExport = InjectReadingPanel(markdownHtmlFileExport);
-            markdownHtmlFileExportWithLightTheme = InjectReadingPanel(markdownHtmlFileExportWithLightTheme);
+            markdownHtmlFileExport = InjectReadingDefaults(markdownHtmlFileExport, true);
+            markdownHtmlFileExport = InjectReadingPanel(markdownHtmlFileExport, true);
+            markdownHtmlFileExportWithLightTheme = InjectReadingDefaults(markdownHtmlFileExportWithLightTheme, true);
+            markdownHtmlFileExportWithLightTheme = InjectReadingPanel(markdownHtmlFileExportWithLightTheme, true);
             markdownHtmlBrowser = InjectStockCss(markdownHtmlBrowser);
             markdownHtmlBrowser = InjectLightCss(markdownHtmlBrowser);
                         markdownHtmlBrowser = InjectDarkNeutralCss(markdownHtmlBrowser);
@@ -628,9 +650,34 @@ READING_PANEL_PLACEHOLDER
             return "<script>" + File.ReadAllText(panelPath) + "</script>";
         }
 
-        private string InjectReadingPanel(string html)
+        private string InjectReadingPanel(string html, bool forExport = false)
         {
-            return html.Replace("READING_PANEL_PLACEHOLDER", GetReadingPanelScript());
+            return html.Replace("READING_PANEL_PLACEHOLDER", forExport ? "" : GetReadingPanelScript());
+        }
+
+        private string GetReadingDefaultsScript()
+        {
+            // Durable reading settings (zoom/width/theme) from the plugin ini:
+            // the panel prefers them over its local cache so they survive
+            // sessions and document switches even where the WebView2 storage
+            // does not. The theme allow-list keeps the inline script safe.
+            var theme = settings.ReadingTheme;
+            if (theme != "vercel" && theme != "dark" && theme != "light" && theme != "default")
+                theme = "vercel";
+            var zoom = settings.ReadingZoom.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            return "<script>window.nppReadingDefaults={\"zoom\":" + zoom + ",\"width\":" + settings.ReadingWidth + ",\"theme\":\"" + theme + "\"};</script>";
+        }
+
+        private string InjectReadingDefaults(string html, bool forExport = false)
+        {
+            return html.Replace("READING_DEFAULTS_PLACEHOLDER", forExport ? "" : GetReadingDefaultsScript());
+        }
+
+        private Action<string, string> readingSettingsSaver;
+
+        public void SetReadingSettingsSaver(Action<string, string> saver)
+        {
+            readingSettingsSaver = saver;
         }
 
         private string GetStockCss()

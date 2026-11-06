@@ -30,6 +30,9 @@ namespace NppMarkdownPanel.Entities
         public bool AutoShowPanel { get; set; }
         public bool EnableThreeStateToggle { get; set; }
         public bool ShowOutline { get; set; }
+        public double ReadingZoom { get; set; }
+        public int ReadingWidth { get; set; }
+        public string ReadingTheme { get; set; }
 
         public string PreProcessorCommandFilename { get; set; }
         public string PreProcessorArguments { get; set; }

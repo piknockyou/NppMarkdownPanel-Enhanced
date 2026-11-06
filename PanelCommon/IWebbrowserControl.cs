@@ -25,6 +25,7 @@ namespace PanelCommon
         Action AfterInitCompletedAction { get; set; }
         Action<int> CheckboxToggleAction { get; set; }
         Action<int> RadioToggleAction { get; set; }
+        Action<string, string> ReadingSettingsChangedAction { get; set; }
 
         void Dispose();
 

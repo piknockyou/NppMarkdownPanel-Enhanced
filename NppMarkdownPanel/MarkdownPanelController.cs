@@ -67,6 +67,7 @@ namespace NppMarkdownPanel
             previewForm = (MarkdownPreviewForm)viewerInterface;
             previewForm.SetCheckboxToggleHandler(ToggleCheckboxAtLine);
             previewForm.SetRadioToggleHandler(ToggleRadioAtLine);
+            previewForm.SetReadingSettingsSaver((key, value) => SaveSettings());
             renderTimer = new Timer();
             renderTimer.Interval = renderRefreshRateMilliSeconds;
             renderTimer.Tick += OnRenderTimerElapsed;
@@ -107,6 +108,11 @@ namespace NppMarkdownPanel
             settings.EnableThreeStateToggle = PluginUtils.ReadIniBool("Options", "EnableThreeStateToggle", iniFilePath);
             settings.RenderingEngine = Win32.ReadIniValue("Options", "RenderingEngine", iniFilePath, Settings.RENDERING_ENGINE_WEBVIEW2_EDGE);
             settings.ShowOutline = PluginUtils.ReadIniBool("Options", "ShowOutline", iniFilePath, false);
+            settings.ReadingWidth = Win32.GetPrivateProfileInt("Options", "ReadingWidth", 680, iniFilePath);
+            settings.ReadingTheme = Win32.ReadIniValue("Options", "ReadingTheme", iniFilePath, "vercel");
+            double readingZoom = 1.0;
+            double.TryParse(Win32.ReadIniValue("Options", "ReadingZoom", iniFilePath, "1.0"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out readingZoom);
+            settings.ReadingZoom = readingZoom;
             return settings;
         }
 
@@ -485,6 +491,9 @@ namespace NppMarkdownPanel
             Win32.WriteIniValue("Options", "AllowAllExtensions", settings.AllowAllExtensions.ToString(), iniFilePath);
             Win32.WriteIniValue("Options", "RenderingEngine", settings.RenderingEngine, iniFilePath);
             Win32.WriteIniValue("Options", "ShowOutline", settings.ShowOutline.ToString(), iniFilePath);
+            Win32.WriteIniValue("Options", "ReadingZoom", settings.ReadingZoom.ToString(System.Globalization.CultureInfo.InvariantCulture), iniFilePath);
+            Win32.WriteIniValue("Options", "ReadingWidth", settings.ReadingWidth.ToString(), iniFilePath);
+            Win32.WriteIniValue("Options", "ReadingTheme", settings.ReadingTheme, iniFilePath);
         }
         private void ShowAboutDialog()
         {
