@@ -578,8 +578,17 @@ READING_PANEL_PLACEHOLDER
 
         private void CopyExportToClipboard()
         {
-            ClipboardHelper.CopyToClipboard(htmlContentForExport, PlainTextOf(htmlBodyForClipboard));
-            PostPanelResult("copy-html", true, "Copied");
+            // The clipboard can refuse the flush while another app holds it;
+            // the panel still gets an answer either way.
+            try
+            {
+                ClipboardHelper.CopyToClipboard(htmlContentForExport, PlainTextOf(htmlBodyForClipboard));
+                PostPanelResult("copy-html", true, "Copied");
+            }
+            catch (Exception error)
+            {
+                PostPanelResult("copy-html", false, "Could not copy: " + error.Message);
+            }
         }
 
         private static string PlainTextOf(string html)
