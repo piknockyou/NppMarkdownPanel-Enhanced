@@ -62,6 +62,7 @@
             this.cbAllowAllExtensions = new System.Windows.Forms.CheckBox();
             this.cbFilesWithNoExt = new System.Windows.Forms.CheckBox();
             this.cbEnableThreeStateToggle = new System.Windows.Forms.CheckBox();
+            this.cbExportWithUi = new System.Windows.Forms.CheckBox();
             this.panel1.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox1)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.trackBar1)).BeginInit();
@@ -420,6 +421,17 @@
             this.cbEnableThreeStateToggle.UseVisualStyleBackColor = true;
             this.cbEnableThreeStateToggle.CheckedChanged += new System.EventHandler(this.cbEnableThreeStateToggle_CheckedChanged);
             // 
+            // cbExportWithUi
+            // 
+            this.cbExportWithUi.AutoSize = true;
+            this.cbExportWithUi.Location = new System.Drawing.Point(170, 583);
+            this.cbExportWithUi.Name = "cbExportWithUi";
+            this.cbExportWithUi.Size = new System.Drawing.Size(300, 21);
+            this.cbExportWithUi.TabIndex = 29;
+            this.cbExportWithUi.Text = "Include reading controls in saved HTML";
+            this.cbExportWithUi.UseVisualStyleBackColor = true;
+            this.cbExportWithUi.CheckedChanged += new System.EventHandler(this.cbExportWithUi_CheckedChanged);
+            // 
             // SettingsForm
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 17F);
@@ -428,6 +440,7 @@
             this.ClientSize = new System.Drawing.Size(696, 653);
             this.Controls.Add(this.cbFilesWithNoExt);
             this.Controls.Add(this.cbEnableThreeStateToggle);
+            this.Controls.Add(this.cbExportWithUi);
             this.Controls.Add(this.cbAllowAllExtensions);
             this.Controls.Add(this.comboRenderingEngine);
             this.Controls.Add(this.label6);
@@ -508,5 +521,6 @@
         private System.Windows.Forms.CheckBox cbAllowAllExtensions;
         private System.Windows.Forms.CheckBox cbFilesWithNoExt;
         private System.Windows.Forms.CheckBox cbEnableThreeStateToggle;
+        private System.Windows.Forms.CheckBox cbExportWithUi;
     }
 }

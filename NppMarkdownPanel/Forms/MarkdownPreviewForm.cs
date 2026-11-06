@@ -408,22 +408,38 @@ READING_PANEL_PLACEHOLDER
             var markdownHtmlFileExport = InjectMathRenderer(string.Format(htmlTemplate, Path.GetFileName(filepath), markdownStyleContent, defaultBodyStyle, resultForExport), true);
             var markdownHtmlFileExportWithLightTheme = InjectMathRenderer(string.Format(htmlTemplate, Path.GetFileName(filepath), GetCssContent(true), defaultBodyStyle, resultForExport), true);
 
+            // The native outline sidebar is preview chrome: exports carry
+            // neither its script nor its markup (see RemoveNativeOutline).
             if (settings.ShowOutline)
             {
                 markdownHtmlBrowser = InjectOutlineScript(markdownHtmlBrowser);
-                markdownHtmlFileExport = InjectOutlineScript(markdownHtmlFileExport);
-                markdownHtmlFileExportWithLightTheme = InjectOutlineScript(markdownHtmlFileExportWithLightTheme);
             }
-            // Live preview only: saved HTML, clipboard HTML and the
-            // light-theme export must not contain the floating controls.
-            // The exported PDF prints the live preview, where a print
-            // stylesheet in the panel hides it instead.
             markdownHtmlBrowser = InjectReadingDefaults(markdownHtmlBrowser);
             markdownHtmlBrowser = InjectReadingPanel(markdownHtmlBrowser);
-            markdownHtmlFileExport = InjectReadingDefaults(markdownHtmlFileExport, true);
-            markdownHtmlFileExport = InjectReadingPanel(markdownHtmlFileExport, true);
-            markdownHtmlFileExportWithLightTheme = InjectReadingDefaults(markdownHtmlFileExportWithLightTheme, true);
-            markdownHtmlFileExportWithLightTheme = InjectReadingPanel(markdownHtmlFileExportWithLightTheme, true);
+            if (settings.ReadingExportWithUi)
+            {
+                // Standalone reader file: controls, author's theme and all
+                // four theme styles, like the live preview.
+                markdownHtmlFileExport = InjectReadingDefaults(markdownHtmlFileExport);
+                markdownHtmlFileExport = InjectReadingPanel(markdownHtmlFileExport);
+                markdownHtmlFileExportWithLightTheme = InjectReadingDefaults(markdownHtmlFileExportWithLightTheme);
+                markdownHtmlFileExportWithLightTheme = InjectReadingPanel(markdownHtmlFileExportWithLightTheme);
+            }
+            else
+            {
+                // Clean content file: no controls, author's current theme
+                // pinned server-side (nothing would switch the rest off).
+                // The exported PDF prints the live preview, where a print
+                // stylesheet hides the controls instead.
+                markdownHtmlFileExport = InjectReadingDefaults(markdownHtmlFileExport, true);
+                markdownHtmlFileExport = InjectReadingPanel(markdownHtmlFileExport, true);
+                markdownHtmlFileExportWithLightTheme = InjectReadingDefaults(markdownHtmlFileExportWithLightTheme, true);
+                markdownHtmlFileExportWithLightTheme = InjectReadingPanel(markdownHtmlFileExportWithLightTheme, true);
+                markdownHtmlFileExport = ApplyExportTheme(markdownHtmlFileExport);
+                markdownHtmlFileExportWithLightTheme = ApplyExportTheme(markdownHtmlFileExportWithLightTheme);
+            }
+            markdownHtmlFileExport = RemoveNativeOutline(markdownHtmlFileExport);
+            markdownHtmlFileExportWithLightTheme = RemoveNativeOutline(markdownHtmlFileExportWithLightTheme);
             markdownHtmlBrowser = InjectStockCss(markdownHtmlBrowser);
             markdownHtmlBrowser = InjectLightCss(markdownHtmlBrowser);
                         markdownHtmlBrowser = InjectDarkNeutralCss(markdownHtmlBrowser);
@@ -671,6 +687,44 @@ READING_PANEL_PLACEHOLDER
         private string InjectReadingDefaults(string html, bool forExport = false)
         {
             return html.Replace("READING_DEFAULTS_PLACEHOLDER", forExport ? "" : GetReadingDefaultsScript());
+        }
+
+        private string RemoveNativeOutline(string html)
+        {
+            // The native outline sidebar and its toggle are preview chrome:
+            // they never travel into saved or copied HTML. Each removal is
+            // a no-op when its piece is absent (other template, switch off).
+            var sidebar = html.IndexOf("<nav id=\"outline-sidebar\"");
+            if (sidebar >= 0)
+            {
+                var sidebarEnd = html.IndexOf("</nav>", sidebar);
+                if (sidebarEnd >= 0)
+                    html = html.Remove(sidebar, sidebarEnd - sidebar + "</nav>".Length);
+            }
+            var toggle = html.IndexOf("<button id=\"outline-toggle\"");
+            if (toggle >= 0)
+            {
+                var toggleEnd = html.IndexOf("</button>", toggle);
+                if (toggleEnd >= 0)
+                    html = html.Remove(toggle, toggleEnd - toggle + "</button>".Length);
+            }
+            return html;
+        }
+
+        private string ApplyExportTheme(string html)
+        {
+            // Without the panel nothing disables the other theme styles, so
+            // the last one in the file would always win. Pin the author's
+            // current theme by disabling the rest server-side; missing
+            // style blocks (theme file absent) are a no-op.
+            var theme = settings.ReadingTheme;
+            if (theme != "vercel" && theme != "dark" && theme != "light" && theme != "default")
+                theme = "vercel";
+            if (theme != "vercel") html = html.Replace("<style id=\"npp-reading-theme\"", "<style id=\"npp-reading-theme\" disabled");
+            if (theme != "default") html = html.Replace("<style id=\"npp-reading-stock\"", "<style id=\"npp-reading-stock\" disabled");
+            if (theme != "light") html = html.Replace("<style id=\"npp-reading-light\"", "<style id=\"npp-reading-light\" disabled");
+            if (theme != "dark") html = html.Replace("<style id=\"npp-reading-dark\"", "<style id=\"npp-reading-dark\" disabled");
+            return html;
         }
 
         private Action<string, string> readingSettingsSaver;
