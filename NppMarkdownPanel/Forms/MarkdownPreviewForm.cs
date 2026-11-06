@@ -452,15 +452,15 @@ READING_PANEL_PLACEHOLDER
             return new RenderResult(markdownHtmlBrowser, markdownHtmlFileExport, resultForBrowser, markdownStyleContent);
         }
 
-        private string GetCssContent(bool forceLightTheme = false)
+        private string GetCssContent()
         {
             // Path of plugin directory
             var cssContent = "";
 
             var assemblyPath = Path.GetDirectoryName(Assembly.GetAssembly(GetType()).Location);
 
-            var defaultCss = settings.IsDarkModeEnabled && !forceLightTheme ? Settings.DefaultDarkModeCssFile : Settings.DefaultCssFile;
-            var customCssFile = settings.IsDarkModeEnabled && !forceLightTheme ? settings.CssDarkModeFileName : settings.CssFileName;
+            var defaultCss = settings.IsDarkModeEnabled ? Settings.DefaultDarkModeCssFile : Settings.DefaultCssFile;
+            var customCssFile = settings.IsDarkModeEnabled ? settings.CssDarkModeFileName : settings.CssFileName;
             if (File.Exists(customCssFile))
             {
                 cssContent = File.ReadAllText(customCssFile);
@@ -776,9 +776,9 @@ READING_PANEL_PLACEHOLDER
             return "<script>" + File.ReadAllText(panelPath) + "</script>";
         }
 
-        private string InjectReadingPanel(string html, bool forExport = false)
+        private string InjectReadingPanel(string html)
         {
-            return html.Replace("READING_PANEL_PLACEHOLDER", forExport ? "" : GetReadingPanelScript());
+            return html.Replace("READING_PANEL_PLACEHOLDER", GetReadingPanelScript());
         }
 
         private string GetReadingDefaultsScript()
@@ -794,9 +794,9 @@ READING_PANEL_PLACEHOLDER
             return "<script>window.nppReadingDefaults={\"zoom\":" + zoom + ",\"width\":" + settings.ReadingWidth + ",\"theme\":\"" + theme + "\",\"exportToc\":" + (settings.ReadingExportToc ? "true" : "false") + ",\"exportSettings\":" + (settings.ReadingExportSettings ? "true" : "false") + "};</script>";
         }
 
-        private string InjectReadingDefaults(string html, bool forExport = false)
+        private string InjectReadingDefaults(string html)
         {
-            return html.Replace("READING_DEFAULTS_PLACEHOLDER", forExport ? "" : GetReadingDefaultsScript());
+            return html.Replace("READING_DEFAULTS_PLACEHOLDER", GetReadingDefaultsScript());
         }
 
         private string RemoveNativeOutline(string html)
