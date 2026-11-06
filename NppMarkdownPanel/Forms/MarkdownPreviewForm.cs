@@ -378,6 +378,10 @@ READING_PANEL_PLACEHOLDER
                     settings.ReadingWidth = Math.Max(320, Math.Min(2400, width));
                 else if (key == "theme" && (value == "vercel" || value == "dark" || value == "light" || value == "default"))
                     settings.ReadingTheme = value;
+                else if (key == "exportToc")
+                    settings.ReadingExportToc = value != "false";
+                else if (key == "exportSettings")
+                    settings.ReadingExportSettings = value != "false";
                 else return;
                 if (readingSettingsSaver != null)
                     readingSettingsSaver(key, value);
@@ -408,8 +412,13 @@ READING_PANEL_PLACEHOLDER
             var resultForBrowser = markdownService.ConvertToHtml(currentText, filepath, true);
             var resultForExport = markdownService.ConvertToHtml(currentText, null, false);
 
+            // A saved reader without the settings menu has no switcher, so its
+            // base stylesheet is the theme the owner chose, not the plugin's
+            // dark-mode default.
+            var exportStyleContent = settings.ReadingExportSettings ? markdownStyleContent : GetExportCssContent();
+
             var markdownHtmlBrowser = InjectMathRenderer(string.Format(htmlTemplate, Path.GetFileName(filepath), markdownStyleContent, defaultBodyStyle, resultForBrowser), false);
-            var markdownHtmlFileExport = InjectMathRenderer(string.Format(htmlTemplate, Path.GetFileName(filepath), markdownStyleContent, defaultBodyStyle, resultForExport), true);
+            var markdownHtmlFileExport = InjectMathRenderer(string.Format(htmlTemplate, Path.GetFileName(filepath), exportStyleContent, defaultBodyStyle, resultForExport), true);
 
             // The native outline sidebar is preview chrome: exports carry
             // neither its script nor its markup (see RemoveNativeOutline).
@@ -422,16 +431,23 @@ READING_PANEL_PLACEHOLDER
             // The export is a standalone reader: reading panel with its
             // outline, all four theme styles so the switch works, and the
             // author's current theme as the starting point. The native
-            // outline belongs to the host and never travels.
-            markdownHtmlFileExport = InjectReadingDefaults(markdownHtmlFileExport);
-            markdownHtmlFileExport = InjectReadingPanel(markdownHtmlFileExport);
+            // outline belongs to the host and never travels. Each half is
+            // carried only when its export setting asks for it.
+            if (settings.ReadingExportToc || settings.ReadingExportSettings)
+            {
+                markdownHtmlFileExport = InjectReadingDefaults(markdownHtmlFileExport);
+                markdownHtmlFileExport = InjectReadingPanel(markdownHtmlFileExport);
+            }
             markdownHtmlFileExport = RemoveNativeOutline(markdownHtmlFileExport);
             markdownHtmlBrowser = InjectStockCss(markdownHtmlBrowser);
             markdownHtmlBrowser = InjectLightCss(markdownHtmlBrowser);
                         markdownHtmlBrowser = InjectDarkNeutralCss(markdownHtmlBrowser);
-            markdownHtmlFileExport = InjectStockCss(markdownHtmlFileExport);
-            markdownHtmlFileExport = InjectLightCss(markdownHtmlFileExport);
-                        markdownHtmlFileExport = InjectDarkNeutralCss(markdownHtmlFileExport);
+            if (settings.ReadingExportSettings)
+            {
+                markdownHtmlFileExport = InjectStockCss(markdownHtmlFileExport);
+                markdownHtmlFileExport = InjectLightCss(markdownHtmlFileExport);
+                markdownHtmlFileExport = InjectDarkNeutralCss(markdownHtmlFileExport);
+            }
 
             return new RenderResult(markdownHtmlBrowser, markdownHtmlFileExport, resultForBrowser, markdownStyleContent);
         }
@@ -455,6 +471,36 @@ READING_PANEL_PLACEHOLDER
             }
 
             return cssContent;
+        }
+
+        private string GetExportCssContent()
+        {
+            // A saved reader without the settings menu cannot switch themes,
+            // so pin the theme the owner chose. A missing companion falls back
+            // to the normal preview stylesheet, never to an unstyled page.
+            var assemblyPath = Path.GetDirectoryName(Assembly.GetAssembly(GetType()).Location);
+            string fileName;
+            switch (settings.ReadingTheme)
+            {
+                case "light": fileName = "style-light.css"; break;
+                case "dark": fileName = "style-dark-neutral.css"; break;
+                case "default": fileName = "style-upstream.css"; break;
+                default: fileName = settings.IsDarkModeEnabled ? Settings.DefaultDarkModeCssFile : Settings.DefaultCssFile; break;
+            }
+            var path = Path.Combine(assemblyPath, fileName);
+            if (!File.Exists(path))
+                path = Path.Combine(assemblyPath, settings.IsDarkModeEnabled ? Settings.DefaultDarkModeCssFile : Settings.DefaultCssFile);
+            return File.ReadAllText(path);
+        }
+
+        private string GetFreshExportHtml()
+        {
+            // The reading panel carries two export checkboxes, and they can
+            // change between renders. Rebuild on demand so the saved or copied
+            // file always follows the current settings and text.
+            if (!string.IsNullOrEmpty(currentMarkdownText) && !string.IsNullOrEmpty(currentFilePath))
+                htmlContentForExport = RenderHtmlInternal(currentMarkdownText, currentFilePath).ResultForExport;
+            return htmlContentForExport;
         }
 
         public void RenderMarkdown(string currentText, string filepath, bool preserveVerticalScrollPosition = true)
@@ -571,7 +617,7 @@ READING_PANEL_PLACEHOLDER
         {
             if (!string.IsNullOrEmpty(filename))
             {
-                File.WriteAllText(filename, htmlContentForExport);
+                File.WriteAllText(filename, GetFreshExportHtml());
             }
         }
 
@@ -624,7 +670,8 @@ READING_PANEL_PLACEHOLDER
             // Markdown that produced it.
             try
             {
-                var data = ClipboardHelper.CreateDataObject(htmlContentForExport, htmlContentForExport);
+                var html = GetFreshExportHtml();
+                var data = ClipboardHelper.CreateDataObject(html, html);
                 SetClipboardDataWithRetry(data);
                 PostPanelResult("copy-html", true, "Copied");
             }
@@ -744,7 +791,7 @@ READING_PANEL_PLACEHOLDER
             if (theme != "vercel" && theme != "dark" && theme != "light" && theme != "default")
                 theme = "vercel";
             var zoom = settings.ReadingZoom.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            return "<script>window.nppReadingDefaults={\"zoom\":" + zoom + ",\"width\":" + settings.ReadingWidth + ",\"theme\":\"" + theme + "\"};</script>";
+            return "<script>window.nppReadingDefaults={\"zoom\":" + zoom + ",\"width\":" + settings.ReadingWidth + ",\"theme\":\"" + theme + "\",\"exportToc\":" + (settings.ReadingExportToc ? "true" : "false") + ",\"exportSettings\":" + (settings.ReadingExportSettings ? "true" : "false") + "};</script>";
         }
 
         private string InjectReadingDefaults(string html, bool forExport = false)

@@ -33,6 +33,8 @@ namespace NppMarkdownPanel.Entities
         public double ReadingZoom { get; set; }
         public int ReadingWidth { get; set; }
         public string ReadingTheme { get; set; }
+        public bool ReadingExportToc { get; set; }
+        public bool ReadingExportSettings { get; set; }
 
         public string PreProcessorCommandFilename { get; set; }
         public string PreProcessorArguments { get; set; }
