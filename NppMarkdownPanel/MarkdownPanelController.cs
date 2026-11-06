@@ -382,6 +382,9 @@ namespace NppMarkdownPanel
             PluginBase.SetCommand(8, "&About", ShowAboutDialog);
             PluginBase.SetCommand(9, "---", null);
             PluginBase.SetCommand(10, "Export to &PDF", ExportToPdf);
+            PluginBase.SetCommand(11, "---", null);
+            PluginBase.SetCommand(12, "Include &table of contents in exports", ToggleExportToc, settings.ReadingExportToc);
+            PluginBase.SetCommand(13, "Include &settings menu in exports", ToggleExportSettings, settings.ReadingExportSettings);
             idMyDlg = 0;
         }
 
@@ -458,6 +461,20 @@ namespace NppMarkdownPanel
             settings.ShowOutline = showOutline;
             Win32.CheckMenuItem(Win32.GetMenu(PluginBase.nppData._nppHandle), PluginBase._funcItems.Items[4]._cmdID, Win32.MF_BYCOMMAND | (showOutline ? Win32.MF_CHECKED : Win32.MF_UNCHECKED));
             if (isPanelVisible) RenderMarkdownDirect();
+        }
+
+        private void ToggleExportToc()
+        {
+            settings.ReadingExportToc = !settings.ReadingExportToc;
+            Win32.CheckMenuItem(Win32.GetMenu(PluginBase.nppData._nppHandle), PluginBase._funcItems.Items[12]._cmdID, Win32.MF_BYCOMMAND | (settings.ReadingExportToc ? Win32.MF_CHECKED : Win32.MF_UNCHECKED));
+            SaveSettings();
+        }
+
+        private void ToggleExportSettings()
+        {
+            settings.ReadingExportSettings = !settings.ReadingExportSettings;
+            Win32.CheckMenuItem(Win32.GetMenu(PluginBase.nppData._nppHandle), PluginBase._funcItems.Items[13]._cmdID, Win32.MF_BYCOMMAND | (settings.ReadingExportSettings ? Win32.MF_CHECKED : Win32.MF_UNCHECKED));
+            SaveSettings();
         }
 
         public void SetToolBarIcon()
