@@ -231,7 +231,7 @@ READING_PANEL_PLACEHOLDER
         private int renderGeneration;
 
         private string htmlContentForExport;
-        private string htmlContentForExportWithLightTheme;
+        private string htmlBodyForClipboard;
         private string currentMarkdownText;
         private Settings settings;
         private string currentFilePath;
@@ -274,8 +274,6 @@ READING_PANEL_PLACEHOLDER
                     tsItem.ForeColor = Color.White;
                 }
 
-                //btnSaveWithLightTheme.ForeColor = Color.White;
-
                 // Footer
                 toolStripStatusLabel1.ForeColor = Color.White;
                 footerStatusStrip.BackColor = Color.Black;
@@ -288,8 +286,6 @@ READING_PANEL_PLACEHOLDER
                 {
                     tsItem.ForeColor = SystemColors.ControlText;
                 }
-
-                //btnSaveWithLightTheme.ForeColor = SystemColors.ControlText;
 
                 // Footer
                 footerStatusStrip.BackColor = SystemColors.Control;
@@ -366,6 +362,14 @@ READING_PANEL_PLACEHOLDER
             webbrowserControl.StatusTextChangedAction = (status) => { toolStripStatusLabel1.Text = status; };
             webbrowserControl.CheckboxToggleAction = checkboxToggleHandler;
             webbrowserControl.RadioToggleAction = radioToggleHandler;
+            webbrowserControl.PanelActionRequested = (action) =>
+            {
+                // One document, three destinations: the same export HTML
+                // is written, copied or printed.
+                if (action == "save-html") ShowSaveAs();
+                else if (action == "copy-html") CopyExportToClipboard();
+                else if (action == "export-pdf") ExportToPdf();
+            };
             webbrowserControl.ReadingSettingsChangedAction = (key, value) =>
             {
                 if (key == "zoom" && double.TryParse(value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var zoom))
@@ -398,7 +402,7 @@ READING_PANEL_PLACEHOLDER
                 if (settings.ShowOutline)
                     invalidExtensionMessage = InjectOutlineScript(invalidExtensionMessage);
 
-                return new RenderResult(invalidExtensionMessage, invalidExtensionMessage, invalidExtensionMessageBody, markdownStyleContent, invalidExtensionMessage);
+                return new RenderResult(invalidExtensionMessage, invalidExtensionMessage, invalidExtensionMessageBody, markdownStyleContent);
             }
 
             var resultForBrowser = markdownService.ConvertToHtml(currentText, filepath, true);
@@ -406,7 +410,6 @@ READING_PANEL_PLACEHOLDER
 
             var markdownHtmlBrowser = InjectMathRenderer(string.Format(htmlTemplate, Path.GetFileName(filepath), markdownStyleContent, defaultBodyStyle, resultForBrowser), false);
             var markdownHtmlFileExport = InjectMathRenderer(string.Format(htmlTemplate, Path.GetFileName(filepath), markdownStyleContent, defaultBodyStyle, resultForExport), true);
-            var markdownHtmlFileExportWithLightTheme = InjectMathRenderer(string.Format(htmlTemplate, Path.GetFileName(filepath), GetCssContent(true), defaultBodyStyle, resultForExport), true);
 
             // The native outline sidebar is preview chrome: exports carry
             // neither its script nor its markup (see RemoveNativeOutline).
@@ -416,41 +419,21 @@ READING_PANEL_PLACEHOLDER
             }
             markdownHtmlBrowser = InjectReadingDefaults(markdownHtmlBrowser);
             markdownHtmlBrowser = InjectReadingPanel(markdownHtmlBrowser);
-            if (settings.ReadingExportWithUi)
-            {
-                // Standalone reader file: controls, author's theme and all
-                // four theme styles, like the live preview.
-                markdownHtmlFileExport = InjectReadingDefaults(markdownHtmlFileExport);
-                markdownHtmlFileExport = InjectReadingPanel(markdownHtmlFileExport);
-                markdownHtmlFileExportWithLightTheme = InjectReadingDefaults(markdownHtmlFileExportWithLightTheme);
-                markdownHtmlFileExportWithLightTheme = InjectReadingPanel(markdownHtmlFileExportWithLightTheme);
-            }
-            else
-            {
-                // Clean content file: no controls, author's current theme
-                // pinned server-side (nothing would switch the rest off).
-                // The exported PDF prints the live preview, where a print
-                // stylesheet hides the controls instead.
-                markdownHtmlFileExport = InjectReadingDefaults(markdownHtmlFileExport, true);
-                markdownHtmlFileExport = InjectReadingPanel(markdownHtmlFileExport, true);
-                markdownHtmlFileExportWithLightTheme = InjectReadingDefaults(markdownHtmlFileExportWithLightTheme, true);
-                markdownHtmlFileExportWithLightTheme = InjectReadingPanel(markdownHtmlFileExportWithLightTheme, true);
-                markdownHtmlFileExport = ApplyExportTheme(markdownHtmlFileExport);
-                markdownHtmlFileExportWithLightTheme = ApplyExportTheme(markdownHtmlFileExportWithLightTheme);
-            }
+            // One export document: clean content in the author's current
+            // theme, no reading chrome. The PDF prints the live preview,
+            // where a print stylesheet hides the controls instead.
+            markdownHtmlFileExport = InjectReadingDefaults(markdownHtmlFileExport, true);
+            markdownHtmlFileExport = InjectReadingPanel(markdownHtmlFileExport, true);
+            markdownHtmlFileExport = ApplyExportTheme(markdownHtmlFileExport);
             markdownHtmlFileExport = RemoveNativeOutline(markdownHtmlFileExport);
-            markdownHtmlFileExportWithLightTheme = RemoveNativeOutline(markdownHtmlFileExportWithLightTheme);
             markdownHtmlBrowser = InjectStockCss(markdownHtmlBrowser);
             markdownHtmlBrowser = InjectLightCss(markdownHtmlBrowser);
                         markdownHtmlBrowser = InjectDarkNeutralCss(markdownHtmlBrowser);
             markdownHtmlFileExport = InjectStockCss(markdownHtmlFileExport);
             markdownHtmlFileExport = InjectLightCss(markdownHtmlFileExport);
                         markdownHtmlFileExport = InjectDarkNeutralCss(markdownHtmlFileExport);
-            markdownHtmlFileExportWithLightTheme = InjectStockCss(markdownHtmlFileExportWithLightTheme);
-            markdownHtmlFileExportWithLightTheme = InjectLightCss(markdownHtmlFileExportWithLightTheme);
-                        markdownHtmlFileExportWithLightTheme = InjectDarkNeutralCss(markdownHtmlFileExportWithLightTheme);
 
-            return new RenderResult(markdownHtmlBrowser, markdownHtmlFileExport, resultForBrowser, markdownStyleContent, markdownHtmlFileExportWithLightTheme);
+            return new RenderResult(markdownHtmlBrowser, markdownHtmlFileExport, resultForBrowser, markdownStyleContent);
         }
 
         private string GetCssContent(bool forceLightTheme = false)
@@ -492,7 +475,7 @@ READING_PANEL_PLACEHOLDER
                     {
                         webbrowserControl.SetContent(renderedText.Result.ResultForBrowser, renderedText.Result.ResultBody, renderedText.Result.ResultStyle, currentFilePath);
                         htmlContentForExport = renderedText.Result.ResultForExport;
-                        htmlContentForExportWithLightTheme = renderedText.Result.ResultForExportWithLightTheme;
+                        htmlBodyForClipboard = renderedText.Result.ResultBody;
                         currentMarkdownText = currentText;
                         if (!String.IsNullOrWhiteSpace(settings.HtmlFileName))
                         {
@@ -562,16 +545,10 @@ READING_PANEL_PLACEHOLDER
 
         private void btnSaveHtml_Click(object sender, EventArgs e)
         {
-            ShowSaveAs(false);
+            ShowSaveAs();
         }
 
-
-        private void btnSaveLightTheme_Click(object sender, EventArgs e)
-        {
-            ShowSaveAs(true);
-        }
-
-        private void ShowSaveAs(bool overrideLightTheme)
+        private void ShowSaveAs()
         {
             using (SaveFileDialog saveFileDialog = new SaveFileDialog())
             {
@@ -581,17 +558,46 @@ READING_PANEL_PLACEHOLDER
                 saveFileDialog.FileName = Path.GetFileNameWithoutExtension(currentFilePath);
                 if (saveFileDialog.ShowDialog() == DialogResult.OK)
                 {
-                    writeHtmlContentToFile(saveFileDialog.FileName, overrideLightTheme);
+                    writeHtmlContentToFile(saveFileDialog.FileName);
+                    PostPanelResult("save-html", true, "Saved to " + saveFileDialog.FileName);
+                }
+                else
+                {
+                    PostPanelResult("save-html", false, "Save cancelled.");
                 }
             }
         }
 
-        private void writeHtmlContentToFile(string filename, bool overrideLightTheme = false)
+        private void writeHtmlContentToFile(string filename)
         {
             if (!string.IsNullOrEmpty(filename))
             {
-                File.WriteAllText(filename, overrideLightTheme ? htmlContentForExportWithLightTheme : htmlContentForExport);
+                File.WriteAllText(filename, htmlContentForExport);
             }
+        }
+
+        private void CopyExportToClipboard()
+        {
+            ClipboardHelper.CopyToClipboard(htmlContentForExport, PlainTextOf(htmlBodyForClipboard));
+            PostPanelResult("copy-html", true, "Copied");
+        }
+
+        private static string PlainTextOf(string html)
+        {
+            // The fallback flavour for apps that take no HTML: the body
+            // fragment without its tags, entities decoded.
+            if (string.IsNullOrEmpty(html)) return "";
+            var text = System.Text.RegularExpressions.Regex.Replace(html, "<(script|style)[^>]*>[\\s\\S]*?</\\1>", " ", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            text = System.Text.RegularExpressions.Regex.Replace(text, "<[^>]+>", "\n");
+            text = System.Net.WebUtility.HtmlDecode(text);
+            return System.Text.RegularExpressions.Regex.Replace(text, "(\\r?\\n){3,}", "\\n\\n").Trim();
+        }
+
+        private void PostPanelResult(string action, bool ok, string message)
+        {
+            if (webbrowserControl == null) return;
+            var safe = (message ?? "").Replace(";", ",");
+            webbrowserControl.PostMessageToPage("markdownPanelResult;" + (ok ? "1" : "0") + ";" + action + ";" + safe);
         }
 
         public bool IsValidFileExtension(string filename)
@@ -794,10 +800,10 @@ READING_PANEL_PLACEHOLDER
 
         private void btnCopyToClipboard_Click(object sender, EventArgs e)
         {
-            ClipboardHelper.CopyToClipboard(htmlContentForExport, htmlContentForExport);
+            CopyExportToClipboard();
         }
 
-        public void ExportToPdf()
+        public async void ExportToPdf()
         {
             if (webbrowserControl == null) return;
 
@@ -809,7 +815,12 @@ READING_PANEL_PLACEHOLDER
                 saveFileDialog.FileName = Path.GetFileNameWithoutExtension(currentFilePath);
                 if (saveFileDialog.ShowDialog() == DialogResult.OK)
                 {
-                    webbrowserControl.ExportToPdf(saveFileDialog.FileName);
+                    bool ok = await webbrowserControl.ExportToPdf(saveFileDialog.FileName);
+                    PostPanelResult("export-pdf", ok, ok ? "Saved to " + saveFileDialog.FileName : "The PDF could not be written.");
+                }
+                else
+                {
+                    PostPanelResult("export-pdf", false, "Export cancelled.");
                 }
             }
         }

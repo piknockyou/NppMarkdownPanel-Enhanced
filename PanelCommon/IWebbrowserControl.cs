@@ -26,6 +26,7 @@ namespace PanelCommon
         Action<int> CheckboxToggleAction { get; set; }
         Action<int> RadioToggleAction { get; set; }
         Action<string, string> ReadingSettingsChangedAction { get; set; }
+        Action<string> PanelActionRequested { get; set; }
 
         void Dispose();
 
@@ -33,6 +34,8 @@ namespace PanelCommon
 
         void StopScrollPositionTracking();
 
-        void ExportToPdf(string filePath);
+        Task<bool> ExportToPdf(string filePath);
+
+        void PostMessageToPage(string message);
     }
 }

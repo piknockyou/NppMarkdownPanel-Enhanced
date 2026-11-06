@@ -17,7 +17,6 @@ namespace NppMarkdownPanel.Forms
         public bool AutoShowPanel { get; set; }
         public bool ShowStatusbar { get; set; }
         public bool EnableThreeStateToggle { get; set; }
-        public bool ExportWithUi { get; set; }
         public string RenderingEngine { get; set; }
 
 
@@ -35,7 +34,6 @@ namespace NppMarkdownPanel.Forms
             AllowAllExtensions = settings.AllowAllExtensions;
             SupportFilesWithNoExt = settings.SupportFilesWithNoExt;
             EnableThreeStateToggle = settings.EnableThreeStateToggle;
-            ExportWithUi = settings.ReadingExportWithUi;
 
             InitializeComponent();
 
@@ -51,7 +49,6 @@ namespace NppMarkdownPanel.Forms
             cbAllowAllExtensions.Checked = AllowAllExtensions;
             cbFilesWithNoExt.Checked = SupportFilesWithNoExt;
             cbEnableThreeStateToggle.Checked = EnableThreeStateToggle;
-            cbExportWithUi.Checked = ExportWithUi;
 
             if (settings.IsRenderingEngineIE11())
             {
@@ -61,11 +58,6 @@ namespace NppMarkdownPanel.Forms
             {
                 comboRenderingEngine.SelectedIndex = 0;
             }
-        }
-
-        private void cbExportWithUi_CheckedChanged(object sender, EventArgs e)
-        {
-            ExportWithUi = cbExportWithUi.Checked;
         }
 
         private void trackBar1_ValueChanged(object sender, EventArgs e)

@@ -110,7 +110,6 @@ namespace NppMarkdownPanel
             settings.ShowOutline = PluginUtils.ReadIniBool("Options", "ShowOutline", iniFilePath, false);
             settings.ReadingWidth = Win32.GetPrivateProfileInt("Options", "ReadingWidth", 680, iniFilePath);
             settings.ReadingTheme = Win32.ReadIniValue("Options", "ReadingTheme", iniFilePath, "vercel");
-            settings.ReadingExportWithUi = PluginUtils.ReadIniBool("Options", "ReadingExportWithUi", iniFilePath, true);
             double readingZoom = 1.0;
             double.TryParse(Win32.ReadIniValue("Options", "ReadingZoom", iniFilePath, "1.0"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out readingZoom);
             settings.ReadingZoom = readingZoom;
@@ -400,7 +399,6 @@ namespace NppMarkdownPanel
                 settings.ShowStatusbar = settingsForm.ShowStatusbar;
                 settings.AutoShowPanel = settingsForm.AutoShowPanel;
                 settings.EnableThreeStateToggle = settingsForm.EnableThreeStateToggle;
-                settings.ReadingExportWithUi = settingsForm.ExportWithUi;
                 settings.RenderingEngine = settingsForm.RenderingEngine;
 
                 settings.IsDarkModeEnabled = IsDarkModeEnabled();
@@ -496,7 +494,6 @@ namespace NppMarkdownPanel
             Win32.WriteIniValue("Options", "ReadingZoom", settings.ReadingZoom.ToString(System.Globalization.CultureInfo.InvariantCulture), iniFilePath);
             Win32.WriteIniValue("Options", "ReadingWidth", settings.ReadingWidth.ToString(), iniFilePath);
             Win32.WriteIniValue("Options", "ReadingTheme", settings.ReadingTheme, iniFilePath);
-            Win32.WriteIniValue("Options", "ReadingExportWithUi", settings.ReadingExportWithUi.ToString(), iniFilePath);
         }
         private void ShowAboutDialog()
         {
