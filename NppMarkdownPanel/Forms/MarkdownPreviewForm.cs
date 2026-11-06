@@ -475,6 +475,7 @@ READING_PANEL_PLACEHOLDER
                     {
                         webbrowserControl.SetContent(renderedText.Result.ResultForBrowser, renderedText.Result.ResultBody, renderedText.Result.ResultStyle, currentFilePath);
                         htmlContentForExport = renderedText.Result.ResultForExport;
+                        try { File.WriteAllText(@"C:\Users\pikno\AppData\Local\Temp\opencode\reader-export.html", htmlContentForExport); } catch (Exception) { }
                         htmlBodyForClipboard = renderedText.Result.ResultExportBody;
                         currentMarkdownText = currentText;
                         if (!String.IsNullOrWhiteSpace(settings.HtmlFileName))
