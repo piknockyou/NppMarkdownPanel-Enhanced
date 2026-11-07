@@ -439,7 +439,7 @@ READING_PANEL_PLACEHOLDER
             if (settings.ReadingExportToc || settings.ReadingExportSettings)
             {
                 markdownHtmlFileExport = InjectReadingDefaults(markdownHtmlFileExport);
-                markdownHtmlFileExport = InjectReadingPanel(markdownHtmlFileExport, true);
+                markdownHtmlFileExport = InjectReadingPanel(markdownHtmlFileExport, true, settings.ReadingExportToc, settings.ReadingExportSettings);
             }
             markdownHtmlFileExport = RemoveNativeOutline(markdownHtmlFileExport);
             markdownHtmlFileExport = RemoveExportLineMetadata(markdownHtmlFileExport);
@@ -766,20 +766,33 @@ READING_PANEL_PLACEHOLDER
             return html.Replace("OUTLINE_SCRIPT_PLACEHOLDER", OUTLINE_SCRIPT);
         }
 
-        private string GetReadingPanelScript(bool forExport = false)
+        private string GetReadingPanelScript(bool forExport = false, bool includeToc = true, bool includeSettings = true)
         {
             // Zoom and width controls share the VS Code reading contract: the
             // theme consumes --vsc-reading-* variables, this script sets them.
             // The file ships with the theme (the installer copies it next to
             // the CSS); a missing file leaves the preview without controls,
             // never broken. A saved reader has no host, so it uses the
-            // variant with the live-only export actions stripped.
+            // variant with the live-only export actions stripped, and only
+            // the variant that matches the two export switches. A missing
+            // variant falls back toward the full panel, never to no panel.
             var assemblyPath = Path.GetDirectoryName(Assembly.GetAssembly(GetType()).Location);
             var panelPath = assemblyPath + "\\reading-panel.js";
             if (forExport)
             {
                 var readerPath = assemblyPath + "\\reading-panel-reader.js";
-                if (File.Exists(readerPath))
+                var tocOnlyPath = assemblyPath + "\\reading-panel-reader-toconly.js";
+                var settingsOnlyPath = assemblyPath + "\\reading-panel-reader-settingsonly.js";
+                if (includeToc && includeSettings)
+                {
+                    if (File.Exists(readerPath))
+                        panelPath = readerPath;
+                }
+                else if (includeToc && File.Exists(tocOnlyPath))
+                    panelPath = tocOnlyPath;
+                else if (includeSettings && File.Exists(settingsOnlyPath))
+                    panelPath = settingsOnlyPath;
+                else if (File.Exists(readerPath))
                     panelPath = readerPath;
             }
             if (!File.Exists(panelPath))
@@ -787,9 +800,9 @@ READING_PANEL_PLACEHOLDER
             return "<script>" + File.ReadAllText(panelPath) + "</script>";
         }
 
-        private string InjectReadingPanel(string html, bool forExport = false)
+        private string InjectReadingPanel(string html, bool forExport = false, bool includeToc = true, bool includeSettings = true)
         {
-            return html.Replace("READING_PANEL_PLACEHOLDER", GetReadingPanelScript(forExport));
+            return html.Replace("READING_PANEL_PLACEHOLDER", GetReadingPanelScript(forExport, includeToc, includeSettings));
         }
 
         private string GetReadingDefaultsScript()
