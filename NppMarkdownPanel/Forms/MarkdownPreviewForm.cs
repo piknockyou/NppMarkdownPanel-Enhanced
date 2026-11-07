@@ -436,7 +436,7 @@ READING_PANEL_PLACEHOLDER
             if (settings.ReadingExportToc || settings.ReadingExportSettings)
             {
                 markdownHtmlFileExport = InjectReadingDefaults(markdownHtmlFileExport);
-                markdownHtmlFileExport = InjectReadingPanel(markdownHtmlFileExport);
+                markdownHtmlFileExport = InjectReadingPanel(markdownHtmlFileExport, true);
             }
             markdownHtmlFileExport = RemoveNativeOutline(markdownHtmlFileExport);
             markdownHtmlBrowser = InjectStockCss(markdownHtmlBrowser);
@@ -762,23 +762,30 @@ READING_PANEL_PLACEHOLDER
             return html.Replace("OUTLINE_SCRIPT_PLACEHOLDER", OUTLINE_SCRIPT);
         }
 
-        private string GetReadingPanelScript()
+        private string GetReadingPanelScript(bool forExport = false)
         {
             // Zoom and width controls share the VS Code reading contract: the
             // theme consumes --vsc-reading-* variables, this script sets them.
             // The file ships with the theme (the installer copies it next to
             // the CSS); a missing file leaves the preview without controls,
-            // never broken.
+            // never broken. A saved reader has no host, so it uses the
+            // variant with the live-only export actions stripped.
             var assemblyPath = Path.GetDirectoryName(Assembly.GetAssembly(GetType()).Location);
             var panelPath = assemblyPath + "\\reading-panel.js";
+            if (forExport)
+            {
+                var readerPath = assemblyPath + "\\reading-panel-reader.js";
+                if (File.Exists(readerPath))
+                    panelPath = readerPath;
+            }
             if (!File.Exists(panelPath))
                 return "";
             return "<script>" + File.ReadAllText(panelPath) + "</script>";
         }
 
-        private string InjectReadingPanel(string html)
+        private string InjectReadingPanel(string html, bool forExport = false)
         {
-            return html.Replace("READING_PANEL_PLACEHOLDER", GetReadingPanelScript());
+            return html.Replace("READING_PANEL_PLACEHOLDER", GetReadingPanelScript(forExport));
         }
 
         private string GetReadingDefaultsScript()
