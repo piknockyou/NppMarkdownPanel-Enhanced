@@ -439,6 +439,7 @@ READING_PANEL_PLACEHOLDER
                 markdownHtmlFileExport = InjectReadingPanel(markdownHtmlFileExport, true);
             }
             markdownHtmlFileExport = RemoveNativeOutline(markdownHtmlFileExport);
+            markdownHtmlFileExport = RemoveExportLineMetadata(markdownHtmlFileExport);
             markdownHtmlBrowser = InjectStockCss(markdownHtmlBrowser);
             markdownHtmlBrowser = InjectLightCss(markdownHtmlBrowser);
                         markdownHtmlBrowser = InjectDarkNeutralCss(markdownHtmlBrowser);
@@ -826,6 +827,13 @@ READING_PANEL_PLACEHOLDER
                     html = html.Remove(toggle, toggleEnd - toggle + "</button>".Length);
             }
             return html;
+        }
+
+        private static string RemoveExportLineMetadata(string html)
+        {
+            // data-line is the live preview's scroll-sync anchor. A saved
+            // reader has no editor, so the attribute is dead weight.
+            return System.Text.RegularExpressions.Regex.Replace(html, " data-line=\"\\d+\"", "");
         }
 
         private Action<string, string> readingSettingsSaver;
