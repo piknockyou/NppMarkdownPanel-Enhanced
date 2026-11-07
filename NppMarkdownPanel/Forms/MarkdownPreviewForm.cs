@@ -891,7 +891,7 @@ READING_PANEL_PLACEHOLDER
             if (body.IndexOf("class='mermaid", System.StringComparison.OrdinalIgnoreCase) >= 0) return html;
             if (body.IndexOf("```mermaid", System.StringComparison.OrdinalIgnoreCase) >= 0) return html;
             html = System.Text.RegularExpressions.Regex.Replace(html, "<script[^>]*mermaid[^>]*></script>", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-            html = System.Text.RegularExpressions.Regex.Replace(html, "<script[^>]*>\s*if\(typeof mermaid[^<]*</script>", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Singleline);
+            html = System.Text.RegularExpressions.Regex.Replace(html, @"<script[^>]*>\s*if\(typeof mermaid[^<]*</script>", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Singleline);
             return html;
         }
 
