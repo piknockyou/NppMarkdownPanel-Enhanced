@@ -421,6 +421,7 @@ READING_PANEL_PLACEHOLDER
             var markdownHtmlBrowser = InjectMathRenderer(string.Format(htmlTemplate, Path.GetFileName(filepath), markdownStyleContent, defaultBodyStyle, resultForBrowser), false);
             var markdownHtmlFileExport = InjectMathRenderer(string.Format(htmlTemplate, Path.GetFileName(filepath), exportStyleContent, defaultBodyStyle, resultForExport), true);
             markdownHtmlFileExport = StripUnusedMermaid(markdownHtmlFileExport, resultForExport);
+            markdownHtmlFileExport = StripUnusedMath(markdownHtmlFileExport, resultForExport);
 
             // The native outline sidebar is preview chrome: exports carry
             // neither its script nor its markup (see RemoveNativeOutline).
@@ -895,6 +896,23 @@ READING_PANEL_PLACEHOLDER
             if (body.IndexOf("```mermaid", System.StringComparison.OrdinalIgnoreCase) >= 0) return html;
             html = System.Text.RegularExpressions.Regex.Replace(html, "<script[^>]*mermaid[^>]*></script>", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
             html = System.Text.RegularExpressions.Regex.Replace(html, @"<script[^>]*>\s*if\(typeof mermaid[^<]*</script>", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Singleline);
+            return html;
+        }
+
+        private static string StripUnusedMath(string html, string bodyHtml)
+        {
+            // MathJax typesets Markdig mathematics, which the renderer marks
+            // with class="math" (code spans never carry it, so prices like
+            // $100 cannot keep the runtime alive). The end-of-body guarded
+            // call stays: it is tiny and cannot run without MathJax.
+            var body = bodyHtml ?? "";
+            if (body.IndexOf("class=\"math", System.StringComparison.OrdinalIgnoreCase) >= 0) return html;
+            if (body.IndexOf("class='math", System.StringComparison.OrdinalIgnoreCase) >= 0) return html;
+            if (body.IndexOf("mjx-container", System.StringComparison.OrdinalIgnoreCase) >= 0) return html;
+            if (body.IndexOf("katex", System.StringComparison.OrdinalIgnoreCase) >= 0) return html;
+            html = System.Text.RegularExpressions.Regex.Replace(html, @"<script>\s*window\.MathJax\s*=.*?</script>", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Singleline);
+            html = System.Text.RegularExpressions.Regex.Replace(html, @"<script[^>]*src=""[^""]*mathjax[^""]*""[^>]*>\s*</script>", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            html = System.Text.RegularExpressions.Regex.Replace(html, @"<script>\s*window\.typesetMath\s*=.*?</script>", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Singleline);
             return html;
         }
 
