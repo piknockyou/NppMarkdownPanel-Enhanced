@@ -416,9 +416,11 @@ READING_PANEL_PLACEHOLDER
             // base stylesheet is the theme the owner chose, not the plugin's
             // dark-mode default.
             var exportStyleContent = settings.ReadingExportSettings ? markdownStyleContent : GetExportCssContent();
+            exportStyleContent = PruneExportCss(resultForExport, exportStyleContent);
 
             var markdownHtmlBrowser = InjectMathRenderer(string.Format(htmlTemplate, Path.GetFileName(filepath), markdownStyleContent, defaultBodyStyle, resultForBrowser), false);
             var markdownHtmlFileExport = InjectMathRenderer(string.Format(htmlTemplate, Path.GetFileName(filepath), exportStyleContent, defaultBodyStyle, resultForExport), true);
+            markdownHtmlFileExport = StripUnusedMermaid(markdownHtmlFileExport, resultForExport);
 
             // The native outline sidebar is preview chrome: exports carry
             // neither its script nor its markup (see RemoveNativeOutline).
@@ -826,6 +828,70 @@ READING_PANEL_PLACEHOLDER
                 if (toggleEnd >= 0)
                     html = html.Remove(toggle, toggleEnd - toggle + "</button>".Length);
             }
+            return html;
+        }
+
+        private static string PruneExportCss(string bodyHtml, string css)
+        {
+            // A saved reader uses .markdown-body, never .markdown-preview:
+            // keep only the body parts of shared selector lists. The native
+            // outline is preview chrome (see RemoveNativeOutline). Tables,
+            // quotes and admonitions travel only when the body uses them.
+            // The print block stays whole for paper.
+            if (string.IsNullOrEmpty(css)) return css;
+            var body = bodyHtml ?? "";
+            var hasTable = body.IndexOf("<table", System.StringComparison.OrdinalIgnoreCase) >= 0;
+            var hasQuote = body.IndexOf("<blockquote", System.StringComparison.OrdinalIgnoreCase) >= 0;
+            var hasAdmonition = body.IndexOf("admonition", System.StringComparison.OrdinalIgnoreCase) >= 0;
+            var hasToken = body.IndexOf("class=\"token", System.StringComparison.OrdinalIgnoreCase) >= 0
+                || body.IndexOf("class='token", System.StringComparison.OrdinalIgnoreCase) >= 0;
+            var printIndex = css.IndexOf("@media print", System.StringComparison.OrdinalIgnoreCase);
+            string head = printIndex >= 0 ? css.Substring(0, printIndex) : css;
+            string printBlock = printIndex >= 0 ? css.Substring(printIndex) : "";
+            var kept = new System.Text.StringBuilder();
+            foreach (var chunk in head.Split('}'))
+            {
+                var brace = chunk.IndexOf('{');
+                if (brace < 0) continue;
+                var selector = chunk.Substring(0, brace).Trim();
+                var declarations = chunk.Substring(brace + 1);
+                if (selector.Length == 0) continue;
+                if (selector.StartsWith("@")) { kept.Append(chunk).Append('}'); continue; }
+                var parts = selector.Split(',');
+                var live = new System.Collections.Generic.List<string>();
+                foreach (var raw in parts)
+                {
+                    var part = raw.Trim();
+                    if (part.Length == 0) continue;
+                    if (part.IndexOf(".markdown-preview", System.StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                    if (part.IndexOf(".outline-", System.StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                    if (!hasTable && (part.IndexOf("table", System.StringComparison.OrdinalIgnoreCase) >= 0
+                        || part.IndexOf(" th", System.StringComparison.OrdinalIgnoreCase) >= 0
+                        || part.IndexOf(" td", System.StringComparison.OrdinalIgnoreCase) >= 0
+                        || part.IndexOf("th,", System.StringComparison.OrdinalIgnoreCase) >= 0
+                        || part.IndexOf("td,", System.StringComparison.OrdinalIgnoreCase) >= 0)) continue;
+                    if (!hasQuote && part.IndexOf("blockquote", System.StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                    if (!hasAdmonition && part.IndexOf("admonition", System.StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                    if (!hasToken && part.IndexOf(".token", System.StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                    live.Add(part);
+                }
+                if (live.Count == 0) continue;
+                kept.Append(string.Join(", ", live)).Append('{').Append(declarations).Append('}');
+            }
+            return kept.ToString() + printBlock;
+        }
+
+        private static string StripUnusedMermaid(string html, string bodyHtml)
+        {
+            // The template always carries the Mermaid runtime. A reader
+            // without diagrams has no code fence that needs it.
+            var body = bodyHtml ?? "";
+            if (body.IndexOf("language-mermaid", System.StringComparison.OrdinalIgnoreCase) >= 0) return html;
+            if (body.IndexOf("class=\"mermaid", System.StringComparison.OrdinalIgnoreCase) >= 0) return html;
+            if (body.IndexOf("class='mermaid", System.StringComparison.OrdinalIgnoreCase) >= 0) return html;
+            if (body.IndexOf("```mermaid", System.StringComparison.OrdinalIgnoreCase) >= 0) return html;
+            html = System.Text.RegularExpressions.Regex.Replace(html, "<script[^>]*mermaid[^>]*></script>", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            html = System.Text.RegularExpressions.Regex.Replace(html, "<script[^>]*>\s*if\(typeof mermaid[^<]*</script>", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Singleline);
             return html;
         }
 
