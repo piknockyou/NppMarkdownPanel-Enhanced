@@ -848,6 +848,9 @@ READING_PANEL_PLACEHOLDER
             var printIndex = css.IndexOf("@media print", System.StringComparison.OrdinalIgnoreCase);
             string head = printIndex >= 0 ? css.Substring(0, printIndex) : css;
             string printBlock = printIndex >= 0 ? css.Substring(printIndex) : "";
+            // Comments would glue to the next selector and trip the word
+            // filters below (English words like "the" contain " th").
+            head = System.Text.RegularExpressions.Regex.Replace(head, @"/\*.*?\*/", "", System.Text.RegularExpressions.RegexOptions.Singleline);
             var kept = new System.Text.StringBuilder();
             foreach (var chunk in head.Split('}'))
             {
