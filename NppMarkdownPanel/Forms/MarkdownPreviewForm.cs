@@ -432,14 +432,19 @@ READING_PANEL_PLACEHOLDER
             markdownHtmlBrowser = InjectReadingDefaults(markdownHtmlBrowser);
             markdownHtmlBrowser = InjectReadingPanel(markdownHtmlBrowser);
             // The export is a standalone reader: reading panel with its
-            // outline, all four theme styles so the switch works, and the
+            // outline, the theme styles its switches ask for, and the
             // author's current theme as the starting point. The native
             // outline belongs to the host and never travels. Each half is
-            // carried only when its export setting asks for it.
+            // carried only when its export setting asks for it, and a
+            // placeholder that carries nothing is removed, never printed.
             if (settings.ReadingExportToc || settings.ReadingExportSettings)
             {
                 markdownHtmlFileExport = InjectReadingDefaults(markdownHtmlFileExport);
                 markdownHtmlFileExport = InjectReadingPanel(markdownHtmlFileExport, true, settings.ReadingExportToc, settings.ReadingExportSettings);
+            }
+            else
+            {
+                markdownHtmlFileExport = ClearReadingPlaceholders(markdownHtmlFileExport);
             }
             markdownHtmlFileExport = RemoveNativeOutline(markdownHtmlFileExport);
             markdownHtmlFileExport = RemoveExportLineMetadata(markdownHtmlFileExport);
@@ -451,6 +456,12 @@ READING_PANEL_PLACEHOLDER
                 markdownHtmlFileExport = InjectStockCss(markdownHtmlFileExport);
                 markdownHtmlFileExport = InjectLightCss(markdownHtmlFileExport);
                 markdownHtmlFileExport = InjectDarkNeutralCss(markdownHtmlFileExport);
+            }
+            else
+            {
+                // No switcher travels, so pin the owner's theme: exactly the
+                // one block the panel would enable for it, the rest empty.
+                markdownHtmlFileExport = InjectPinnedExportTheme(markdownHtmlFileExport);
             }
 
             return new RenderResult(markdownHtmlBrowser, markdownHtmlFileExport, resultForBrowser, markdownStyleContent);
@@ -803,6 +814,25 @@ READING_PANEL_PLACEHOLDER
         private string InjectReadingPanel(string html, bool forExport = false, bool includeToc = true, bool includeSettings = true)
         {
             return html.Replace("READING_PANEL_PLACEHOLDER", GetReadingPanelScript(forExport, includeToc, includeSettings));
+        }
+
+        private static string ClearReadingPlaceholders(string html)
+        {
+            // Both export switches are off: no panel and no defaults travel,
+            // so their markers must vanish instead of printing as text.
+            return html.Replace("READING_DEFAULTS_PLACEHOLDER", "").Replace("READING_PANEL_PLACEHOLDER", "");
+        }
+
+        private string InjectPinnedExportTheme(string html)
+        {
+            // Mirrors the panel switcher: vercel lives in the always-present
+            // npp-reading-theme block, the other three names each own one
+            // placeholder block. Anything unknown pins nothing but vercel.
+            var theme = (settings.ReadingTheme ?? "").ToLowerInvariant();
+            html = html.Replace("STOCK_CSS_PLACEHOLDER", theme == "default" ? GetStockCss() : "");
+            html = html.Replace("LIGHT_CSS_PLACEHOLDER", theme == "light" ? GetLightCss() : "");
+            html = html.Replace("DARK_NEUTRAL_CSS_PLACEHOLDER", theme == "dark" ? GetDarkNeutralCss() : "");
+            return html;
         }
 
         private string GetReadingDefaultsScript()
