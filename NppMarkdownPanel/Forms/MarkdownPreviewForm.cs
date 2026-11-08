@@ -448,6 +448,7 @@ READING_PANEL_PLACEHOLDER
             }
             markdownHtmlFileExport = RemoveNativeOutline(markdownHtmlFileExport);
             markdownHtmlFileExport = RemoveExportLineMetadata(markdownHtmlFileExport);
+            markdownHtmlFileExport = ApplyExportRhythm(markdownHtmlFileExport);
             markdownHtmlBrowser = InjectStockCss(markdownHtmlBrowser);
             markdownHtmlBrowser = InjectLightCss(markdownHtmlBrowser);
                         markdownHtmlBrowser = InjectDarkNeutralCss(markdownHtmlBrowser);
@@ -964,6 +965,24 @@ READING_PANEL_PLACEHOLDER
             // data-line is the live preview's scroll-sync anchor. A saved
             // reader has no editor, so the attribute is dead weight.
             return System.Text.RegularExpressions.Regex.Replace(html, " data-line=\"\\d+\"", "");
+        }
+
+        private static string ApplyExportRhythm(string html)
+        {
+            // One vertical rhythm for every saved reader, matching the
+            // VS Code export guard: headings open with 24px and close with
+            // 16px, text blocks close with 16px, rules breathe with 24px,
+            // the first block sits flush under the body pad. Export-only,
+            // so the live preview keeps its native spacing. Appended after
+            // the prune, so no rule here is ever pruned away.
+            const string rhythm = "<style id=\"npp-reading-rhythm\" type=\"text/css\">"
+                + "body.markdown-body{box-sizing:border-box!important;margin:0!important;padding:24px 20px!important}"
+                + ".markdown-body>:is(h1,h2,h3,h4,h5,h6){margin-top:24px!important;margin-bottom:16px!important}"
+                + ".markdown-body>:is(p,ul,ol,pre,blockquote){margin-top:0!important;margin-bottom:16px!important}"
+                + ".markdown-body>hr{margin-top:24px!important;margin-bottom:24px!important}"
+                + ".markdown-body>:first-child{margin-top:0!important}"
+                + "</style>";
+            return html.Replace("</head>", rhythm + "</head>");
         }
 
         private Action<string, string> readingSettingsSaver;
