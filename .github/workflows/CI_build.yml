@@ -2,6 +2,9 @@ name: CI_build
 
 on: [push, pull_request]
 
+permissions:
+  contents: write
+
 jobs:
   build:
 
@@ -33,14 +36,17 @@ jobs:
            ./build.ps1
            ./makerelease.ps1
 
-    - name: Archive artifacts x86
-      uses: actions/upload-artifact@v7
-      with:
-          name: NppMarkdownPanel_win32
-          path: Release/*-x86.zip
-
-    - name: Archive artifacts x64
-      uses: actions/upload-artifact@v7
-      with:
-          name: NppMarkdownPanel_x64
-          path: Release/*-x64.zip
+    - name: Publish x64 release asset
+      if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      shell: pwsh
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+           $tag = 'latest-build'
+           $zip = Get-ChildItem 'Release/*-x64.zip' | Select-Object -First 1
+           if (-not $zip) { throw 'x64 release zip missing' }
+           gh release view $tag *> $null
+           if ($LASTEXITCODE -ne 0) {
+             gh release create $tag --prerelease --title 'Latest patched build' --notes 'Automated build of the patched plugin.'
+           }
+           gh release upload $tag $zip.FullName --clobber
