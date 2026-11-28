@@ -282,6 +282,16 @@ namespace Webview2Viewer
             }
             this.currentPageHasOutline = pageHasOutline;
 
+            // A document script needs a fresh page: the in-place update below
+            // never runs it, and running it again in the same page fails once
+            // it declares a top-level const or let.
+            if (!fullReload && currentBody != body &&
+                System.Text.RegularExpressions.Regex.IsMatch(body, @"<script[\s/>]",
+                    System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+            {
+                fullReload = true;
+            }
+
             if (!fullReload && currentBody != null && currentStyle != null)
             {
                 if (currentBody != body)
