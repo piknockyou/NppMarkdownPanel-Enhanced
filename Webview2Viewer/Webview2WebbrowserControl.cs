@@ -34,6 +34,7 @@ namespace Webview2Viewer
         private string currentDocumentPath;
 
         private bool currentPageHasOutline;
+        private bool currentPageIsAppDark;
         private bool forceFullReload;
 
         private Action<string> openLocalFileInNppAction;
@@ -281,6 +282,15 @@ namespace Webview2Viewer
                 fullReload = true;
             }
             this.currentPageHasOutline = pageHasOutline;
+
+            // The reading panel reads Notepad++'s light or dark mode from the
+            // page defaults, so a switch needs a new page.
+            var pageIsAppDark = content.Contains("\"appDark\":true};</script>");
+            if (!fullReload && this.currentPageIsAppDark != pageIsAppDark)
+            {
+                fullReload = true;
+            }
+            this.currentPageIsAppDark = pageIsAppDark;
 
             // A document script needs a fresh page: the in-place update below
             // never runs it, and running it again in the same page fails once

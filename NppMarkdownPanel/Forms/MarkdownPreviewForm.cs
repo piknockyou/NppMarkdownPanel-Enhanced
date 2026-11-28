@@ -845,7 +845,7 @@ READING_PANEL_PLACEHOLDER
             if (theme != "vercel" && theme != "dark" && theme != "light" && theme != "default")
                 theme = "vercel";
             var zoom = settings.ReadingZoom.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            return "<script>window.nppReadingDefaults={\"zoom\":" + zoom + ",\"width\":" + settings.ReadingWidth + ",\"theme\":\"" + theme + "\",\"exportToc\":" + (settings.ReadingExportToc ? "true" : "false") + ",\"exportSettings\":" + (settings.ReadingExportSettings ? "true" : "false") + "};</script>";
+            return "<script>window.nppReadingDefaults={\"zoom\":" + zoom + ",\"width\":" + settings.ReadingWidth + ",\"theme\":\"" + theme + "\",\"exportToc\":" + (settings.ReadingExportToc ? "true" : "false") + ",\"exportSettings\":" + (settings.ReadingExportSettings ? "true" : "false") + ",\"appDark\":" + (settings.IsDarkModeEnabled ? "true" : "false") + "};</script>";
         }
 
         private string InjectReadingDefaults(string html)
