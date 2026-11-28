@@ -34,7 +34,6 @@ DARK_NEUTRAL_CSS_PLACEHOLDER
                     if(typeof mermaid!=='undefined'){{mermaid.initialize({{ startOnLoad: false }});}}
                     </script>
 MATH_RENDERER_HEAD_PLACEHOLDER
-WIDGET_SCRIPTS_PLACEHOLDER
                 </head>
                 <body class=""markdown-body"" style=""{2}"">
                 {3}
@@ -66,7 +65,6 @@ DARK_NEUTRAL_CSS_PLACEHOLDER
                     if(typeof mermaid!=='undefined'){{mermaid.initialize({{ startOnLoad: false }});}}
                     </script>
 MATH_RENDERER_HEAD_PLACEHOLDER
-WIDGET_SCRIPTS_PLACEHOLDER
                 </head>
                 <body class=""outline-enabled"" style=""{2}"">
                     <nav id=""outline-sidebar"" class=""outline-sidebar"">
@@ -164,34 +162,6 @@ READING_PANEL_PLACEHOLDER
                     };
                     window.clearTypesetMath = function(root) {
                         if (root && window.MathJax && MathJax.typesetClear) MathJax.typesetClear([root]);
-                    };
-                    </script>";
-
-        // Full-HTML widgets: scripts embedded in the document must run like in a
-        // standalone browser. The first paint parses them natively; every later
-        // incremental update replaces innerHTML (which never runs scripts), so
-        // the update path calls window.reviveWidgetScripts(root) to re-create
-        // each script element in place and in order.
-        const string WIDGET_SCRIPTS_HEAD = @"
-                    <script>
-                    window.reviveWidgetScripts = function(root) {
-                        if (!root || !root.querySelectorAll) return;
-                        var scripts = root.querySelectorAll('script');
-                        for (var i = 0; i < scripts.length; i++) {
-                            (function(old) {
-                                if (old.getAttribute('data-revived') === '1') return;
-                                var s = document.createElement('script');
-                                for (var a = 0; a < old.attributes.length; a++) {
-                                    var at = old.attributes[a];
-                                    if (at.name === 'data-revived') continue;
-                                    try { s.setAttribute(at.name, at.value); } catch (e) {}
-                                }
-                                s.setAttribute('data-revived', '1');
-                                old.setAttribute('data-revived', '1');
-                                s.text = old.textContent || '';
-                                old.parentNode.replaceChild(s, old);
-                            })(scripts[i]);
-                        }
                     };
                     </script>";
 
@@ -1058,8 +1028,7 @@ READING_PANEL_PLACEHOLDER
 
         private static string InjectMathRenderer(string html, bool forExport)
         {
-            html = html.Replace("MATH_RENDERER_HEAD_PLACEHOLDER", forExport ? MATHJAX_HEAD_CDN : MATHJAX_HEAD_LOCAL);
-            return html.Replace("WIDGET_SCRIPTS_PLACEHOLDER", WIDGET_SCRIPTS_HEAD);
+            return html.Replace("MATH_RENDERER_HEAD_PLACEHOLDER", forExport ? MATHJAX_HEAD_CDN : MATHJAX_HEAD_LOCAL);
         }
 
         private void btnCopyToClipboard_Click(object sender, EventArgs e)

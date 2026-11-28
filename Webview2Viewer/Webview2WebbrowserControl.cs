@@ -293,7 +293,6 @@ namespace Webview2Viewer
                             "(function(){var om=document.getElementById('outline-main');var root=om||document.body;" +
                             "if(window.clearTypesetMath)window.clearTypesetMath(root);" +
                             "if(om){om.innerHTML='" + HttpUtility.JavaScriptStringEncode(currentBody) + "';if(window.buildOutline)window.buildOutline();}else{document.body.innerHTML='" + HttpUtility.JavaScriptStringEncode(currentBody) + "';}" +
-                            "if(window.reviveWidgetScripts)window.reviveWidgetScripts(root);" +
                             "if(window.typesetMath)window.typesetMath(root);})();" +
                             "if(typeof mermaid!=='undefined'){mermaid.run();}"
                         );
