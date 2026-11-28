@@ -33,8 +33,7 @@
             this.pictureBoxScreenshot = new System.Windows.Forms.PictureBox();
             this.panel1 = new System.Windows.Forms.Panel();
             this.tbPreview = new System.Windows.Forms.ToolStrip();
-            this.btnSaveHtml = new System.Windows.Forms.ToolStripSplitButton();
-            this.btnSaveWithLightTheme = new System.Windows.Forms.ToolStripMenuItem();
+            this.btnSaveHtml = new System.Windows.Forms.ToolStripButton();
             this.btnCopyToClipboard = new System.Windows.Forms.ToolStripButton();
             this.btnExportToPdf = new System.Windows.Forms.ToolStripButton();
             this.footerStatusStrip = new System.Windows.Forms.StatusStrip();
@@ -116,23 +115,12 @@
             // 
             // btnSaveHtml
             // 
-            this.btnSaveHtml.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
-            this.btnSaveWithLightTheme});
             this.btnSaveHtml.Image = global::NppMarkdownPanel.Properties.Resources.Save_16x_32;
             this.btnSaveHtml.ImageTransparentColor = System.Drawing.Color.Black;
             this.btnSaveHtml.Name = "btnSaveHtml";
             this.btnSaveHtml.Size = new System.Drawing.Size(108, 24);
             this.btnSaveHtml.Text = "Save As...";
-            this.btnSaveHtml.ButtonClick += new System.EventHandler(this.btnSaveHtml_Click);
-            // 
-            // btnSaveWithLightTheme
-            // 
-            this.btnSaveWithLightTheme.Image = global::NppMarkdownPanel.Properties.Resources.Save_16x_32;
-            this.btnSaveWithLightTheme.ImageTransparentColor = System.Drawing.Color.Black;
-            this.btnSaveWithLightTheme.Name = "btnSaveWithLightTheme";
-            this.btnSaveWithLightTheme.Size = new System.Drawing.Size(271, 26);
-            this.btnSaveWithLightTheme.Text = "Save As (with Light Theme)";
-            this.btnSaveWithLightTheme.Click += new System.EventHandler(this.btnSaveLightTheme_Click);
+            this.btnSaveHtml.Click += new System.EventHandler(this.btnSaveHtml_Click);
             // 
             // btnCopyToClipboard
             // 
@@ -204,8 +192,7 @@
         private System.Windows.Forms.StatusStrip footerStatusStrip;
         private System.Windows.Forms.ToolStripStatusLabel toolStripStatusLabel1;
         public System.Windows.Forms.Panel panel1;
-        private System.Windows.Forms.ToolStripSplitButton btnSaveHtml;
-        private System.Windows.Forms.ToolStripMenuItem btnSaveWithLightTheme;
+        private System.Windows.Forms.ToolStripButton btnSaveHtml;
         private System.Windows.Forms.ToolStripButton btnCopyToClipboard;
         private System.Windows.Forms.ToolStripButton btnExportToPdf;
     }

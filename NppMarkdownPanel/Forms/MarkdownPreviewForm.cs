@@ -23,19 +23,27 @@ namespace NppMarkdownPanel.Forms
                     <meta http-equiv=""X-UA-Compatible"" content=""IE=edge""></meta>
                     <meta http-equiv=""content-type"" content=""text/html; charset=utf-8""></meta>
                     <title>{0}</title>
-                    <style type=""text/css"">
+                    <style id=""npp-reading-theme"" type=""text/css"">
                     {1}
                     </style>
+STOCK_CSS_PLACEHOLDER
+LIGHT_CSS_PLACEHOLDER
+DARK_NEUTRAL_CSS_PLACEHOLDER
                     <script src=""https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"" onerror=""this.remove();""></script>
                     <script>
                     if(typeof mermaid!=='undefined'){{mermaid.initialize({{ startOnLoad: false }});}}
                     </script>
+MATH_RENDERER_HEAD_PLACEHOLDER
+WIDGET_SCRIPTS_PLACEHOLDER
                 </head>
                 <body class=""markdown-body"" style=""{2}"">
                 {3}
                 <script>
                 if(typeof mermaid!=='undefined'){{mermaid.run();}}
+                if(window.typesetMath){{window.typesetMath(document.body);}}
                 </script>
+READING_DEFAULTS_PLACEHOLDER
+READING_PANEL_PLACEHOLDER
                 </body>
             </html>
             ";
@@ -47,13 +55,18 @@ namespace NppMarkdownPanel.Forms
                     <meta http-equiv=""X-UA-Compatible"" content=""IE=edge""></meta>
                     <meta http-equiv=""content-type"" content=""text/html; charset=utf-8""></meta>
                     <title>{0}</title>
-                    <style type=""text/css"">
+                    <style id=""npp-reading-theme"" type=""text/css"">
                     {1}
                     </style>
+STOCK_CSS_PLACEHOLDER
+LIGHT_CSS_PLACEHOLDER
+DARK_NEUTRAL_CSS_PLACEHOLDER
                     <script src=""https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"" onerror=""this.remove();""></script>
                     <script>
                     if(typeof mermaid!=='undefined'){{mermaid.initialize({{ startOnLoad: false }});}}
                     </script>
+MATH_RENDERER_HEAD_PLACEHOLDER
+WIDGET_SCRIPTS_PLACEHOLDER
                 </head>
                 <body class=""outline-enabled"" style=""{2}"">
                     <nav id=""outline-sidebar"" class=""outline-sidebar"">
@@ -63,12 +76,124 @@ namespace NppMarkdownPanel.Forms
                     <div id=""outline-main"" class=""outline-main markdown-body"">{3}</div>
                     <button id=""outline-toggle"" class=""outline-toggle"" title=""Toggle Outline"" onclick=""document.getElementById('outline-sidebar').classList.toggle('collapsed');this.classList.toggle('collapsed');"">&#9776;</button>
 OUTLINE_SCRIPT_PLACEHOLDER
+READING_DEFAULTS_PLACEHOLDER
+READING_PANEL_PLACEHOLDER
                     <script>
                     if(typeof mermaid!=='undefined'){{mermaid.run();}}
+                    if(window.typesetMath){{window.typesetMath(document.getElementById('outline-main'));}}
                     </script>
                 </body>
             </html>
             ";
+
+        const string MATHJAX_HEAD_LOCAL = @"
+                    <script>
+                    window.MathJax = {
+                        loader: { paths: { fonts: 'http://markdownpanel-assets/mathjax-fonts' } },
+                        output: { font: 'mathjax-stix2' },
+                        tex: {
+                            inlineMath: [['\\(','\\)'], ['$','$']],
+                            displayMath: [['\\[','\\]'], ['$$','$$']],
+                            processEscapes: true
+                        },
+                        startup: { typeset: true }
+                    };
+                    </script>
+                    <script src=""http://markdownpanel-assets/mathjax/tex-chtml.js""></script>
+                    <script>
+                    window.typesetMath = function(root) {
+                        if (!root) return Promise.resolve();
+                        var tries = 0;
+                        return new Promise(function(resolve) {
+                            (function wait() {
+                                if (window.MathJax && MathJax.startup && MathJax.typesetPromise) {
+                                    MathJax.startup.promise
+                                        .then(function() { return MathJax.typesetPromise([root]); })
+                                        .then(function() { resolve(); })
+                                        .catch(function(error) { console.error('MathJax typesetting failed:', error); resolve(); });
+                                    return;
+                                }
+                                if (++tries > 100) { resolve(); return; }
+                                setTimeout(wait, 100);
+                            })();
+                        });
+                    };
+                    window.clearTypesetMath = function(root) {
+                        if (root && window.MathJax && MathJax.typesetClear) MathJax.typesetClear([root]);
+                    };
+                    setTimeout(function() {
+                        if (window.MathJax && MathJax.startup && MathJax.typesetPromise) return;
+                        if (window.MathJax && MathJax.loader && MathJax.loader.paths) MathJax.loader.paths.fonts = 'https://cdn.jsdelivr.net/npm/@mathjax';
+                        var s = document.createElement('script');
+                        s.src = 'https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js';
+                        s.onload = function() { if (window.typesetMath) window.typesetMath(document.body); };
+                        document.head.appendChild(s);
+                    }, 3000);
+                    </script>";
+
+        const string MATHJAX_HEAD_CDN = @"
+                    <script>
+                    window.MathJax = {
+                        output: { font: 'mathjax-stix2' },
+                        tex: {
+                            inlineMath: [['\\(','\\)'], ['$','$']],
+                            displayMath: [['\\[','\\]'], ['$$','$$']],
+                            processEscapes: true
+                        },
+                        startup: { typeset: true }
+                    };
+                    </script>
+                    <script src=""https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js"" onerror=""this.remove();""></script>
+                    <script>
+                    window.typesetMath = function(root) {
+                        if (!root) return Promise.resolve();
+                        var tries = 0;
+                        return new Promise(function(resolve) {
+                            (function wait() {
+                                if (window.MathJax && MathJax.startup && MathJax.typesetPromise) {
+                                    MathJax.startup.promise
+                                        .then(function() { return MathJax.typesetPromise([root]); })
+                                        .then(function() { resolve(); })
+                                        .catch(function(error) { console.error('MathJax typesetting failed:', error); resolve(); });
+                                    return;
+                                }
+                                if (++tries > 100) { resolve(); return; }
+                                setTimeout(wait, 100);
+                            })();
+                        });
+                    };
+                    window.clearTypesetMath = function(root) {
+                        if (root && window.MathJax && MathJax.typesetClear) MathJax.typesetClear([root]);
+                    };
+                    </script>";
+
+        // Full-HTML widgets: scripts embedded in the document must run like in a
+        // standalone browser. The first paint parses them natively; every later
+        // incremental update replaces innerHTML (which never runs scripts), so
+        // the update path calls window.reviveWidgetScripts(root) to re-create
+        // each script element in place and in order.
+        const string WIDGET_SCRIPTS_HEAD = @"
+                    <script>
+                    window.reviveWidgetScripts = function(root) {
+                        if (!root || !root.querySelectorAll) return;
+                        var scripts = root.querySelectorAll('script');
+                        for (var i = 0; i < scripts.length; i++) {
+                            (function(old) {
+                                if (old.getAttribute('data-revived') === '1') return;
+                                var s = document.createElement('script');
+                                for (var a = 0; a < old.attributes.length; a++) {
+                                    var at = old.attributes[a];
+                                    if (at.name === 'data-revived') continue;
+                                    try { s.setAttribute(at.name, at.value); } catch (e) {}
+                                }
+                                s.setAttribute('data-revived', '1');
+                                old.setAttribute('data-revived', '1');
+                                s.text = old.textContent || '';
+                                old.parentNode.replaceChild(s, old);
+                            })(scripts[i]);
+                        }
+                    };
+                    </script>";
 
         const string OUTLINE_SCRIPT = @"<script>
 (function(){
@@ -136,7 +261,6 @@ OUTLINE_SCRIPT_PLACEHOLDER
         private int renderGeneration;
 
         private string htmlContentForExport;
-        private string htmlContentForExportWithLightTheme;
         private string currentMarkdownText;
         private Settings settings;
         private string currentFilePath;
@@ -179,8 +303,6 @@ OUTLINE_SCRIPT_PLACEHOLDER
                     tsItem.ForeColor = Color.White;
                 }
 
-                //btnSaveWithLightTheme.ForeColor = Color.White;
-
                 // Footer
                 toolStripStatusLabel1.ForeColor = Color.White;
                 footerStatusStrip.BackColor = Color.Black;
@@ -193,8 +315,6 @@ OUTLINE_SCRIPT_PLACEHOLDER
                 {
                     tsItem.ForeColor = SystemColors.ControlText;
                 }
-
-                //btnSaveWithLightTheme.ForeColor = SystemColors.ControlText;
 
                 // Footer
                 footerStatusStrip.BackColor = SystemColors.Control;
@@ -271,6 +391,31 @@ OUTLINE_SCRIPT_PLACEHOLDER
             webbrowserControl.StatusTextChangedAction = (status) => { toolStripStatusLabel1.Text = status; };
             webbrowserControl.CheckboxToggleAction = checkboxToggleHandler;
             webbrowserControl.RadioToggleAction = radioToggleHandler;
+            webbrowserControl.PanelActionRequested = (action) =>
+            {
+                // One document, three destinations: the same export HTML
+                // is written, copied or printed.
+                if (action == "save-html") ShowSaveAs();
+                else if (action == "copy-markdown") CopyMarkdownToClipboard();
+                else if (action == "copy-html") CopyExportToClipboard();
+                else if (action == "export-pdf") ExportToPdf();
+            };
+            webbrowserControl.ReadingSettingsChangedAction = (key, value) =>
+            {
+                if (key == "zoom" && double.TryParse(value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var zoom))
+                    settings.ReadingZoom = Math.Max(0.6, Math.Min(2.0, zoom));
+                else if (key == "width" && int.TryParse(value, out var width))
+                    settings.ReadingWidth = Math.Max(320, Math.Min(2400, width));
+                else if (key == "theme" && (value == "vercel" || value == "dark" || value == "light" || value == "default"))
+                    settings.ReadingTheme = value;
+                else if (key == "exportToc")
+                    settings.ReadingExportToc = value != "false";
+                else if (key == "exportSettings")
+                    settings.ReadingExportSettings = value != "false";
+                else return;
+                if (readingSettingsSaver != null)
+                    readingSettingsSaver(key, value);
+            };
         }
 
         private RenderResult RenderHtmlInternal(string currentText, string filepath)
@@ -282,39 +427,85 @@ OUTLINE_SCRIPT_PLACEHOLDER
             if (!IsValidFileExtension(currentFilePath))
             {
                 var invalidExtensionMessageBody = string.Format(MSG_NO_SUPPORTED_FILE_EXT, Path.GetFileName(filepath), settings.SupportedFileExt);
-                var invalidExtensionMessage = string.Format(htmlTemplate, Path.GetFileName(filepath), markdownStyleContent, defaultBodyStyle, invalidExtensionMessageBody);
+                var invalidExtensionMessage = InjectMathRenderer(string.Format(htmlTemplate, Path.GetFileName(filepath), markdownStyleContent, defaultBodyStyle, invalidExtensionMessageBody), false);
+                invalidExtensionMessage = InjectReadingDefaults(invalidExtensionMessage);
+                invalidExtensionMessage = InjectReadingPanel(invalidExtensionMessage);
+                invalidExtensionMessage = InjectStockCss(invalidExtensionMessage);
+                invalidExtensionMessage = InjectLightCss(invalidExtensionMessage);
+                                invalidExtensionMessage = InjectDarkNeutralCss(invalidExtensionMessage);
                 if (settings.ShowOutline)
                     invalidExtensionMessage = InjectOutlineScript(invalidExtensionMessage);
 
-                return new RenderResult(invalidExtensionMessage, invalidExtensionMessage, invalidExtensionMessageBody, markdownStyleContent, invalidExtensionMessage);
+                return new RenderResult(invalidExtensionMessage, invalidExtensionMessage, invalidExtensionMessageBody, markdownStyleContent);
             }
 
             var resultForBrowser = markdownService.ConvertToHtml(currentText, filepath, true);
             var resultForExport = markdownService.ConvertToHtml(currentText, null, false);
 
-            var markdownHtmlBrowser = string.Format(htmlTemplate, Path.GetFileName(filepath), markdownStyleContent, defaultBodyStyle, resultForBrowser);
-            var markdownHtmlFileExport = string.Format(htmlTemplate, Path.GetFileName(filepath), markdownStyleContent, defaultBodyStyle, resultForExport);
-            var markdownHtmlFileExportWithLightTheme = string.Format(htmlTemplate, Path.GetFileName(filepath), GetCssContent(true), defaultBodyStyle, resultForExport);
+            // A saved reader without the settings menu has no switcher, so its
+            // base stylesheet is the theme the owner chose, not the plugin's
+            // dark-mode default.
+            var exportStyleContent = settings.ReadingExportSettings ? markdownStyleContent : GetExportCssContent();
+            exportStyleContent = PruneExportCss(resultForExport, exportStyleContent);
 
+            var markdownHtmlBrowser = InjectMathRenderer(string.Format(htmlTemplate, Path.GetFileName(filepath), markdownStyleContent, defaultBodyStyle, resultForBrowser), false);
+            var markdownHtmlFileExport = InjectMathRenderer(string.Format(htmlTemplate, Path.GetFileName(filepath), exportStyleContent, defaultBodyStyle, resultForExport), true);
+            markdownHtmlFileExport = StripUnusedMermaid(markdownHtmlFileExport, resultForExport);
+            markdownHtmlFileExport = StripUnusedMath(markdownHtmlFileExport, resultForExport);
+
+            // The native outline sidebar is preview chrome: exports carry
+            // neither its script nor its markup (see RemoveNativeOutline).
             if (settings.ShowOutline)
             {
                 markdownHtmlBrowser = InjectOutlineScript(markdownHtmlBrowser);
-                markdownHtmlFileExport = InjectOutlineScript(markdownHtmlFileExport);
-                markdownHtmlFileExportWithLightTheme = InjectOutlineScript(markdownHtmlFileExportWithLightTheme);
+            }
+            markdownHtmlBrowser = InjectReadingDefaults(markdownHtmlBrowser);
+            markdownHtmlBrowser = InjectReadingPanel(markdownHtmlBrowser);
+            // The export is a standalone reader: reading panel with its
+            // outline, the theme styles its switches ask for, and the
+            // author's current theme as the starting point. The native
+            // outline belongs to the host and never travels. Each half is
+            // carried only when its export setting asks for it, and a
+            // placeholder that carries nothing is removed, never printed.
+            if (settings.ReadingExportToc || settings.ReadingExportSettings)
+            {
+                markdownHtmlFileExport = InjectReadingDefaults(markdownHtmlFileExport);
+                markdownHtmlFileExport = InjectReadingPanel(markdownHtmlFileExport, true, settings.ReadingExportToc, settings.ReadingExportSettings);
+            }
+            else
+            {
+                markdownHtmlFileExport = ClearReadingPlaceholders(markdownHtmlFileExport);
+            }
+            markdownHtmlFileExport = RemoveNativeOutline(markdownHtmlFileExport);
+            markdownHtmlFileExport = RemoveExportLineMetadata(markdownHtmlFileExport);
+            markdownHtmlBrowser = InjectStockCss(markdownHtmlBrowser);
+            markdownHtmlBrowser = InjectLightCss(markdownHtmlBrowser);
+                        markdownHtmlBrowser = InjectDarkNeutralCss(markdownHtmlBrowser);
+            if (settings.ReadingExportSettings)
+            {
+                markdownHtmlFileExport = InjectStockCss(markdownHtmlFileExport);
+                markdownHtmlFileExport = InjectLightCss(markdownHtmlFileExport);
+                markdownHtmlFileExport = InjectDarkNeutralCss(markdownHtmlFileExport);
+            }
+            else
+            {
+                // No switcher travels, so pin the owner's theme: exactly the
+                // one block the panel would enable for it, the rest empty.
+                markdownHtmlFileExport = InjectPinnedExportTheme(markdownHtmlFileExport);
             }
 
-            return new RenderResult(markdownHtmlBrowser, markdownHtmlFileExport, resultForBrowser, markdownStyleContent, markdownHtmlFileExportWithLightTheme);
+            return new RenderResult(markdownHtmlBrowser, markdownHtmlFileExport, resultForBrowser, markdownStyleContent);
         }
 
-        private string GetCssContent(bool forceLightTheme = false)
+        private string GetCssContent()
         {
             // Path of plugin directory
             var cssContent = "";
 
             var assemblyPath = Path.GetDirectoryName(Assembly.GetAssembly(GetType()).Location);
 
-            var defaultCss = settings.IsDarkModeEnabled && !forceLightTheme ? Settings.DefaultDarkModeCssFile : Settings.DefaultCssFile;
-            var customCssFile = settings.IsDarkModeEnabled && !forceLightTheme ? settings.CssDarkModeFileName : settings.CssFileName;
+            var defaultCss = settings.IsDarkModeEnabled ? Settings.DefaultDarkModeCssFile : Settings.DefaultCssFile;
+            var customCssFile = settings.IsDarkModeEnabled ? settings.CssDarkModeFileName : settings.CssFileName;
             if (File.Exists(customCssFile))
             {
                 cssContent = File.ReadAllText(customCssFile);
@@ -325,6 +516,36 @@ OUTLINE_SCRIPT_PLACEHOLDER
             }
 
             return cssContent;
+        }
+
+        private string GetExportCssContent()
+        {
+            // A saved reader without the settings menu cannot switch themes,
+            // so pin the theme the owner chose. A missing companion falls back
+            // to the normal preview stylesheet, never to an unstyled page.
+            var assemblyPath = Path.GetDirectoryName(Assembly.GetAssembly(GetType()).Location);
+            string fileName;
+            switch (settings.ReadingTheme)
+            {
+                case "light": fileName = "style-light.css"; break;
+                case "dark": fileName = "style-dark-neutral.css"; break;
+                case "default": fileName = "style-upstream.css"; break;
+                default: fileName = settings.IsDarkModeEnabled ? Settings.DefaultDarkModeCssFile : Settings.DefaultCssFile; break;
+            }
+            var path = Path.Combine(assemblyPath, fileName);
+            if (!File.Exists(path))
+                path = Path.Combine(assemblyPath, settings.IsDarkModeEnabled ? Settings.DefaultDarkModeCssFile : Settings.DefaultCssFile);
+            return File.ReadAllText(path);
+        }
+
+        private string GetFreshExportHtml()
+        {
+            // The reading panel carries two export checkboxes, and they can
+            // change between renders. Rebuild on demand so the saved or copied
+            // file always follows the current settings and text.
+            if (!string.IsNullOrEmpty(currentMarkdownText) && !string.IsNullOrEmpty(currentFilePath))
+                htmlContentForExport = RenderHtmlInternal(currentMarkdownText, currentFilePath).ResultForExport;
+            return htmlContentForExport;
         }
 
         public void RenderMarkdown(string currentText, string filepath, bool preserveVerticalScrollPosition = true)
@@ -345,7 +566,6 @@ OUTLINE_SCRIPT_PLACEHOLDER
                     {
                         webbrowserControl.SetContent(renderedText.Result.ResultForBrowser, renderedText.Result.ResultBody, renderedText.Result.ResultStyle, currentFilePath);
                         htmlContentForExport = renderedText.Result.ResultForExport;
-                        htmlContentForExportWithLightTheme = renderedText.Result.ResultForExportWithLightTheme;
                         currentMarkdownText = currentText;
                         if (!String.IsNullOrWhiteSpace(settings.HtmlFileName))
                         {
@@ -415,16 +635,10 @@ OUTLINE_SCRIPT_PLACEHOLDER
 
         private void btnSaveHtml_Click(object sender, EventArgs e)
         {
-            ShowSaveAs(false);
+            ShowSaveAs();
         }
 
-
-        private void btnSaveLightTheme_Click(object sender, EventArgs e)
-        {
-            ShowSaveAs(true);
-        }
-
-        private void ShowSaveAs(bool overrideLightTheme)
+        private void ShowSaveAs()
         {
             using (SaveFileDialog saveFileDialog = new SaveFileDialog())
             {
@@ -434,17 +648,105 @@ OUTLINE_SCRIPT_PLACEHOLDER
                 saveFileDialog.FileName = Path.GetFileNameWithoutExtension(currentFilePath);
                 if (saveFileDialog.ShowDialog() == DialogResult.OK)
                 {
-                    writeHtmlContentToFile(saveFileDialog.FileName, overrideLightTheme);
+                    writeHtmlContentToFile(saveFileDialog.FileName);
+                    PostPanelResult("save-html", true, "Saved to " + saveFileDialog.FileName);
+                }
+                else
+                {
+                    PostPanelResult("save-html", false, "Save cancelled.");
                 }
             }
         }
 
-        private void writeHtmlContentToFile(string filename, bool overrideLightTheme = false)
+        private void writeHtmlContentToFile(string filename)
         {
             if (!string.IsNullOrEmpty(filename))
             {
-                File.WriteAllText(filename, overrideLightTheme ? htmlContentForExportWithLightTheme : htmlContentForExport);
+                File.WriteAllText(filename, GetFreshExportHtml());
             }
+        }
+
+        private void CopyMarkdownToClipboard()
+        {
+            // The source text, exactly as the editor holds it. The plain
+            // Clipboard.SetText call failed on the live build (the button
+            // stayed busy and the clipboard never changed), so both copy
+            // actions share the data-object path the HTML copy proves.
+            try
+            {
+                var text = currentMarkdownText ?? "";
+                if (text.Length == 0)
+                    throw new InvalidOperationException("The document text is not ready yet.");
+                var data = new DataObject();
+                data.SetData(DataFormats.Text, text);
+                data.SetData(DataFormats.UnicodeText, text);
+                SetClipboardDataWithRetry(data);
+                PostPanelResult("copy-markdown", true, "Copied");
+            }
+            catch (Exception error)
+            {
+                LogPanelFailure("copy-markdown", error);
+                PostPanelResult("copy-markdown", false, "Could not copy: " + error.Message);
+            }
+        }
+
+        private static void SetClipboardDataWithRetry(DataObject data)
+        {
+            for (int attempt = 0; ; attempt++)
+            {
+                try
+                {
+                    Clipboard.SetDataObject(data, true);
+                    return;
+                }
+                catch (Exception)
+                {
+                    if (attempt >= 4) throw;
+                    System.Threading.Thread.Sleep(120);
+                }
+            }
+        }
+
+        private void CopyExportToClipboard()
+        {
+            // Exactly what Save writes: the same document reaches the
+            // clipboard as CF_HTML. Its text flavour is the HTML source
+            // itself, so a plain-text paste is the saved file, not the
+            // Markdown that produced it.
+            try
+            {
+                var html = GetFreshExportHtml();
+                var data = ClipboardHelper.CreateDataObject(html, html);
+                SetClipboardDataWithRetry(data);
+                PostPanelResult("copy-html", true, "Copied");
+            }
+            catch (Exception error)
+            {
+                LogPanelFailure("copy-html", error);
+                PostPanelResult("copy-html", false, "Could not copy: " + error.Message);
+            }
+        }
+
+        private static void LogPanelFailure(string action, Exception error)
+        {
+            // A failed copy leaves no trace on screen; the temp log is the
+            // only place the reason survives for the next look.
+            try
+            {
+                System.IO.File.AppendAllText(
+                    System.IO.Path.Combine(System.IO.Path.GetTempPath(), "NppMarkdownPanel-actions.log"),
+                    DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " " + action + ": " + error.GetType().Name + ": " + error.Message + Environment.NewLine);
+            }
+            catch (Exception)
+            {
+            }
+        }
+
+        private void PostPanelResult(string action, bool ok, string message)
+        {
+            if (webbrowserControl == null) return;
+            var safe = (message ?? "").Replace(";", ",");
+            webbrowserControl.PostMessageToPage("markdownPanelResult;" + (ok ? "1" : "0") + ";" + action + ";" + safe);
         }
 
         public bool IsValidFileExtension(string filename)
@@ -505,12 +807,267 @@ OUTLINE_SCRIPT_PLACEHOLDER
             return html.Replace("OUTLINE_SCRIPT_PLACEHOLDER", OUTLINE_SCRIPT);
         }
 
-        private void btnCopyToClipboard_Click(object sender, EventArgs e)
+        private string GetReadingPanelScript(bool forExport = false, bool includeToc = true, bool includeSettings = true)
         {
-            ClipboardHelper.CopyToClipboard(htmlContentForExport, htmlContentForExport);
+            // Zoom and width controls share the VS Code reading contract: the
+            // theme consumes --vsc-reading-* variables, this script sets them.
+            // The file ships with the theme (the installer copies it next to
+            // the CSS); a missing file leaves the preview without controls,
+            // never broken. A saved reader has no host, so it uses the
+            // variant with the live-only export actions stripped, and only
+            // the variant that matches the two export switches. A missing
+            // variant falls back toward the full panel, never to no panel.
+            var assemblyPath = Path.GetDirectoryName(Assembly.GetAssembly(GetType()).Location);
+            var panelPath = assemblyPath + "\\reading-panel.js";
+            if (forExport)
+            {
+                var readerPath = assemblyPath + "\\reading-panel-reader.js";
+                var tocOnlyPath = assemblyPath + "\\reading-panel-reader-toconly.js";
+                var settingsOnlyPath = assemblyPath + "\\reading-panel-reader-settingsonly.js";
+                if (includeToc && includeSettings)
+                {
+                    if (File.Exists(readerPath))
+                        panelPath = readerPath;
+                }
+                else if (includeToc && File.Exists(tocOnlyPath))
+                    panelPath = tocOnlyPath;
+                else if (includeSettings && File.Exists(settingsOnlyPath))
+                    panelPath = settingsOnlyPath;
+                else if (File.Exists(readerPath))
+                    panelPath = readerPath;
+            }
+            if (!File.Exists(panelPath))
+                return "";
+            return "<script>" + File.ReadAllText(panelPath) + "</script>";
         }
 
-        public void ExportToPdf()
+        private string InjectReadingPanel(string html, bool forExport = false, bool includeToc = true, bool includeSettings = true)
+        {
+            return html.Replace("READING_PANEL_PLACEHOLDER", GetReadingPanelScript(forExport, includeToc, includeSettings));
+        }
+
+        private static string ClearReadingPlaceholders(string html)
+        {
+            // Both export switches are off: no panel and no defaults travel,
+            // so their markers must vanish instead of printing as text.
+            return html.Replace("READING_DEFAULTS_PLACEHOLDER", "").Replace("READING_PANEL_PLACEHOLDER", "");
+        }
+
+        private string InjectPinnedExportTheme(string html)
+        {
+            // Mirrors the panel switcher: vercel lives in the always-present
+            // npp-reading-theme block, the other three names each own one
+            // placeholder block. Anything unknown pins nothing but vercel.
+            var theme = (settings.ReadingTheme ?? "").ToLowerInvariant();
+            html = html.Replace("STOCK_CSS_PLACEHOLDER", theme == "default" ? GetStockCss() : "");
+            html = html.Replace("LIGHT_CSS_PLACEHOLDER", theme == "light" ? GetLightCss() : "");
+            html = html.Replace("DARK_NEUTRAL_CSS_PLACEHOLDER", theme == "dark" ? GetDarkNeutralCss() : "");
+            return html;
+        }
+
+        private string GetReadingDefaultsScript()
+        {
+            // Durable reading settings (zoom/width/theme) from the plugin ini:
+            // the panel prefers them over its local cache so they survive
+            // sessions and document switches even where the WebView2 storage
+            // does not. The theme allow-list keeps the inline script safe.
+            var theme = settings.ReadingTheme;
+            if (theme != "vercel" && theme != "dark" && theme != "light" && theme != "default")
+                theme = "vercel";
+            var zoom = settings.ReadingZoom.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            return "<script>window.nppReadingDefaults={\"zoom\":" + zoom + ",\"width\":" + settings.ReadingWidth + ",\"theme\":\"" + theme + "\",\"exportToc\":" + (settings.ReadingExportToc ? "true" : "false") + ",\"exportSettings\":" + (settings.ReadingExportSettings ? "true" : "false") + "};</script>";
+        }
+
+        private string InjectReadingDefaults(string html)
+        {
+            return html.Replace("READING_DEFAULTS_PLACEHOLDER", GetReadingDefaultsScript());
+        }
+
+        private string RemoveNativeOutline(string html)
+        {
+            // The native outline sidebar and its toggle are preview chrome:
+            // they never travel into saved or copied HTML. Each removal is
+            // a no-op when its piece is absent (other template, switch off).
+            var sidebar = html.IndexOf("<nav id=\"outline-sidebar\"");
+            if (sidebar >= 0)
+            {
+                var sidebarEnd = html.IndexOf("</nav>", sidebar);
+                if (sidebarEnd >= 0)
+                    html = html.Remove(sidebar, sidebarEnd - sidebar + "</nav>".Length);
+            }
+            var toggle = html.IndexOf("<button id=\"outline-toggle\"");
+            if (toggle >= 0)
+            {
+                var toggleEnd = html.IndexOf("</button>", toggle);
+                if (toggleEnd >= 0)
+                    html = html.Remove(toggle, toggleEnd - toggle + "</button>".Length);
+            }
+            return html;
+        }
+
+        private static string PruneExportCss(string bodyHtml, string css)
+        {
+            // A saved reader uses .markdown-body, never .markdown-preview:
+            // keep only the body parts of shared selector lists. The native
+            // outline is preview chrome (see RemoveNativeOutline). Tables,
+            // quotes and admonitions travel only when the body uses them.
+            // The print block stays whole for paper.
+            if (string.IsNullOrEmpty(css)) return css;
+            var body = bodyHtml ?? "";
+            var hasTable = body.IndexOf("<table", System.StringComparison.OrdinalIgnoreCase) >= 0;
+            var hasQuote = body.IndexOf("<blockquote", System.StringComparison.OrdinalIgnoreCase) >= 0;
+            var hasAdmonition = body.IndexOf("admonition", System.StringComparison.OrdinalIgnoreCase) >= 0;
+            var hasToken = body.IndexOf("class=\"token", System.StringComparison.OrdinalIgnoreCase) >= 0
+                || body.IndexOf("class='token", System.StringComparison.OrdinalIgnoreCase) >= 0;
+            var printIndex = css.IndexOf("@media print", System.StringComparison.OrdinalIgnoreCase);
+            string head = printIndex >= 0 ? css.Substring(0, printIndex) : css;
+            string printBlock = printIndex >= 0 ? css.Substring(printIndex) : "";
+            // Comments would glue to the next selector and trip the word
+            // filters below (English words like "the" contain " th").
+            head = System.Text.RegularExpressions.Regex.Replace(head, @"/\*.*?\*/", "", System.Text.RegularExpressions.RegexOptions.Singleline);
+            var kept = new System.Text.StringBuilder();
+            foreach (var chunk in head.Split('}'))
+            {
+                var brace = chunk.IndexOf('{');
+                if (brace < 0) continue;
+                var selector = chunk.Substring(0, brace).Trim();
+                var declarations = chunk.Substring(brace + 1);
+                if (selector.Length == 0) continue;
+                if (selector.StartsWith("@")) { kept.Append(chunk).Append('}'); continue; }
+                var parts = selector.Split(',');
+                var live = new System.Collections.Generic.List<string>();
+                foreach (var raw in parts)
+                {
+                    var part = raw.Trim();
+                    if (part.Length == 0) continue;
+                    if (part.IndexOf(".markdown-preview", System.StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                    if (part.IndexOf(".outline-", System.StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                    if (!hasTable && (part.IndexOf("table", System.StringComparison.OrdinalIgnoreCase) >= 0
+                        || part.IndexOf(" th", System.StringComparison.OrdinalIgnoreCase) >= 0
+                        || part.IndexOf(" td", System.StringComparison.OrdinalIgnoreCase) >= 0
+                        || part.IndexOf("th,", System.StringComparison.OrdinalIgnoreCase) >= 0
+                        || part.IndexOf("td,", System.StringComparison.OrdinalIgnoreCase) >= 0)) continue;
+                    if (!hasQuote && part.IndexOf("blockquote", System.StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                    if (!hasAdmonition && part.IndexOf("admonition", System.StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                    if (!hasToken && part.IndexOf(".token", System.StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                    live.Add(part);
+                }
+                if (live.Count == 0) continue;
+                kept.Append(string.Join(", ", live)).Append('{').Append(declarations).Append('}');
+            }
+            return kept.ToString() + printBlock;
+        }
+
+        private static string StripUnusedMermaid(string html, string bodyHtml)
+        {
+            // The template always carries the Mermaid runtime. A reader
+            // without diagrams has no code fence that needs it.
+            var body = bodyHtml ?? "";
+            if (body.IndexOf("language-mermaid", System.StringComparison.OrdinalIgnoreCase) >= 0) return html;
+            if (body.IndexOf("class=\"mermaid", System.StringComparison.OrdinalIgnoreCase) >= 0) return html;
+            if (body.IndexOf("class='mermaid", System.StringComparison.OrdinalIgnoreCase) >= 0) return html;
+            if (body.IndexOf("```mermaid", System.StringComparison.OrdinalIgnoreCase) >= 0) return html;
+            html = System.Text.RegularExpressions.Regex.Replace(html, "<script[^>]*mermaid[^>]*></script>", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            html = System.Text.RegularExpressions.Regex.Replace(html, @"<script[^>]*>\s*if\(typeof mermaid[^<]*</script>", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Singleline);
+            return html;
+        }
+
+        private static string StripUnusedMath(string html, string bodyHtml)
+        {
+            // MathJax typesets Markdig mathematics, which the renderer marks
+            // with class="math" (code spans never carry it, so prices like
+            // $100 cannot keep the runtime alive). The end-of-body guarded
+            // call stays: it is tiny and cannot run without MathJax.
+            var body = bodyHtml ?? "";
+            if (body.IndexOf("class=\"math", System.StringComparison.OrdinalIgnoreCase) >= 0) return html;
+            if (body.IndexOf("class='math", System.StringComparison.OrdinalIgnoreCase) >= 0) return html;
+            if (body.IndexOf("mjx-container", System.StringComparison.OrdinalIgnoreCase) >= 0) return html;
+            if (body.IndexOf("katex", System.StringComparison.OrdinalIgnoreCase) >= 0) return html;
+            html = System.Text.RegularExpressions.Regex.Replace(html, @"<script>\s*window\.MathJax\s*=.*?</script>", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Singleline);
+            html = System.Text.RegularExpressions.Regex.Replace(html, @"<script[^>]*src=""[^""]*mathjax[^""]*""[^>]*>\s*</script>", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            html = System.Text.RegularExpressions.Regex.Replace(html, @"<script>\s*window\.typesetMath\s*=.*?</script>", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Singleline);
+            return html;
+        }
+
+        private static string RemoveExportLineMetadata(string html)
+        {
+            // data-line is the live preview's scroll-sync anchor. A saved
+            // reader has no editor, so the attribute is dead weight.
+            return System.Text.RegularExpressions.Regex.Replace(html, " data-line=\"\\d+\"", "");
+        }
+
+        private Action<string, string> readingSettingsSaver;
+
+        public void SetReadingSettingsSaver(Action<string, string> saver)
+        {
+            readingSettingsSaver = saver;
+        }
+
+        private string GetStockCss()
+        {
+            // Upstream stylesheet preserved by the installer as
+            // style-upstream.css; feeds the theme switch in the reading
+            // panel. A missing file hides the switch, never breaks the page.
+            var assemblyPath = Path.GetDirectoryName(Assembly.GetAssembly(GetType()).Location);
+            var stockPath = assemblyPath + "\\style-upstream.css";
+            if (!File.Exists(stockPath))
+                return "";
+            return "<style id=\"npp-reading-stock\" type=\"text/css\">" + File.ReadAllText(stockPath) + "</style>";
+        }
+
+        private string InjectStockCss(string html)
+        {
+            return html.Replace("STOCK_CSS_PLACEHOLDER", GetStockCss());
+        }
+
+        private string GetLightCss()
+        {
+            // Generated light companion to the custom theme
+            // (see assets/theme/emit_light.py); installed beside
+            // style.css by the installer. A missing file hides the
+            // light option, never breaks the page.
+            var assemblyPath = Path.GetDirectoryName(Assembly.GetAssembly(GetType()).Location);
+            var lightPath = assemblyPath + "\\style-light.css";
+            if (!File.Exists(lightPath))
+                return "";
+            return "<style id=\"npp-reading-light\" type=\"text/css\">" + File.ReadAllText(lightPath) + "</style>";
+        }
+
+        private string InjectLightCss(string html)
+        {
+            return html.Replace("LIGHT_CSS_PLACEHOLDER", GetLightCss());
+        }
+
+        private string GetDarkNeutralCss()
+        {
+            // Generated neutral-dark companion to the custom theme
+            // (see assets/theme/emit_dark.py); installed beside
+            // style.css by the installer. A missing file hides the
+            // dark option, never breaks the page.
+            var assemblyPath = Path.GetDirectoryName(Assembly.GetAssembly(GetType()).Location);
+            var darkNeutralPath = assemblyPath + "\\style-dark-neutral.css";
+            if (!File.Exists(darkNeutralPath))
+                return "";
+            return "<style id=\"npp-reading-dark\" type=\"text/css\">" + File.ReadAllText(darkNeutralPath) + "</style>";
+        }
+
+        private string InjectDarkNeutralCss(string html)
+        {
+            return html.Replace("DARK_NEUTRAL_CSS_PLACEHOLDER", GetDarkNeutralCss());
+        }
+
+        private static string InjectMathRenderer(string html, bool forExport)
+        {
+            html = html.Replace("MATH_RENDERER_HEAD_PLACEHOLDER", forExport ? MATHJAX_HEAD_CDN : MATHJAX_HEAD_LOCAL);
+            return html.Replace("WIDGET_SCRIPTS_PLACEHOLDER", WIDGET_SCRIPTS_HEAD);
+        }
+
+        private void btnCopyToClipboard_Click(object sender, EventArgs e)
+        {
+            CopyExportToClipboard();
+        }
+
+        public async void ExportToPdf()
         {
             if (webbrowserControl == null) return;
 
@@ -522,7 +1079,12 @@ OUTLINE_SCRIPT_PLACEHOLDER
                 saveFileDialog.FileName = Path.GetFileNameWithoutExtension(currentFilePath);
                 if (saveFileDialog.ShowDialog() == DialogResult.OK)
                 {
-                    webbrowserControl.ExportToPdf(saveFileDialog.FileName);
+                    bool ok = await webbrowserControl.ExportToPdf(saveFileDialog.FileName);
+                    PostPanelResult("export-pdf", ok, ok ? "Saved to " + saveFileDialog.FileName : "The PDF could not be written.");
+                }
+                else
+                {
+                    PostPanelResult("export-pdf", false, "Export cancelled.");
                 }
             }
         }

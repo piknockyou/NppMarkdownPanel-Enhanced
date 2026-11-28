@@ -23,6 +23,8 @@ namespace NppMarkdownPanel.Webbrowser
         public Action AfterInitCompletedAction { get; set; }
         public Action<int> CheckboxToggleAction { get; set; }
         public Action<int> RadioToggleAction { get; set; }
+        public Action<string, string> ReadingSettingsChangedAction { get; set; }
+        public Action<string> PanelActionRequested { get; set; }
 
         private Action<string> openLocalFileInNppAction;
 
@@ -219,15 +221,22 @@ namespace NppMarkdownPanel.Webbrowser
 
         }
 
-        public void ExportToPdf(string filePath)
+        public Task<bool> ExportToPdf(string filePath)
         {
-            if (!IsInitialized()) return;
+            if (!IsInitialized()) return Task.FromResult(false);
             try
             {
                 var browser = (SHDocVw.IWebBrowser2)webBrowserPreview.ActiveXInstance;
                 browser.ExecWB(OLECMDID.OLECMDID_PRINT, OLECMDEXECOPT.OLECMDEXECOPT_PROMPTUSER, IntPtr.Zero, IntPtr.Zero);
+                return Task.FromResult(true);
             }
-            catch { }
+            catch { return Task.FromResult(false); }
+        }
+
+        public void PostMessageToPage(string message)
+        {
+            // The IE11 engine has no web message channel and no reading
+            // panel; there is nobody to answer.
         }
     }
 }

@@ -419,7 +419,6 @@
             this.cbEnableThreeStateToggle.Text = "Enable three-state toggle (docked → fullscreen → hidden)";
             this.cbEnableThreeStateToggle.UseVisualStyleBackColor = true;
             this.cbEnableThreeStateToggle.CheckedChanged += new System.EventHandler(this.cbEnableThreeStateToggle_CheckedChanged);
-            // 
             // SettingsForm
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 17F);

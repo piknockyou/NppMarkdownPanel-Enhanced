@@ -67,6 +67,7 @@ namespace NppMarkdownPanel
             previewForm = (MarkdownPreviewForm)viewerInterface;
             previewForm.SetCheckboxToggleHandler(ToggleCheckboxAtLine);
             previewForm.SetRadioToggleHandler(ToggleRadioAtLine);
+            previewForm.SetReadingSettingsSaver((key, value) => SaveSettings());
             renderTimer = new Timer();
             renderTimer.Interval = renderRefreshRateMilliSeconds;
             renderTimer.Tick += OnRenderTimerElapsed;
@@ -107,6 +108,13 @@ namespace NppMarkdownPanel
             settings.EnableThreeStateToggle = PluginUtils.ReadIniBool("Options", "EnableThreeStateToggle", iniFilePath);
             settings.RenderingEngine = Win32.ReadIniValue("Options", "RenderingEngine", iniFilePath, Settings.RENDERING_ENGINE_WEBVIEW2_EDGE);
             settings.ShowOutline = PluginUtils.ReadIniBool("Options", "ShowOutline", iniFilePath, false);
+            settings.ReadingWidth = Win32.GetPrivateProfileInt("Options", "ReadingWidth", 680, iniFilePath);
+            settings.ReadingTheme = Win32.ReadIniValue("Options", "ReadingTheme", iniFilePath, "vercel");
+            settings.ReadingExportToc = PluginUtils.ReadIniBool("Options", "ReadingExportToc", iniFilePath, true);
+            settings.ReadingExportSettings = PluginUtils.ReadIniBool("Options", "ReadingExportSettings", iniFilePath, true);
+            double readingZoom = 1.0;
+            double.TryParse(Win32.ReadIniValue("Options", "ReadingZoom", iniFilePath, "1.0"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out readingZoom);
+            settings.ReadingZoom = readingZoom;
             return settings;
         }
 
@@ -374,6 +382,9 @@ namespace NppMarkdownPanel
             PluginBase.SetCommand(8, "&About", ShowAboutDialog);
             PluginBase.SetCommand(9, "---", null);
             PluginBase.SetCommand(10, "Export to &PDF", ExportToPdf);
+            PluginBase.SetCommand(11, "---", null);
+            PluginBase.SetCommand(12, "Include &table of contents in exports", ToggleExportToc, settings.ReadingExportToc);
+            PluginBase.SetCommand(13, "Include &settings menu in exports", ToggleExportSettings, settings.ReadingExportSettings);
             idMyDlg = 0;
         }
 
@@ -452,6 +463,20 @@ namespace NppMarkdownPanel
             if (isPanelVisible) RenderMarkdownDirect();
         }
 
+        private void ToggleExportToc()
+        {
+            settings.ReadingExportToc = !settings.ReadingExportToc;
+            Win32.CheckMenuItem(Win32.GetMenu(PluginBase.nppData._nppHandle), PluginBase._funcItems.Items[12]._cmdID, Win32.MF_BYCOMMAND | (settings.ReadingExportToc ? Win32.MF_CHECKED : Win32.MF_UNCHECKED));
+            SaveSettings();
+        }
+
+        private void ToggleExportSettings()
+        {
+            settings.ReadingExportSettings = !settings.ReadingExportSettings;
+            Win32.CheckMenuItem(Win32.GetMenu(PluginBase.nppData._nppHandle), PluginBase._funcItems.Items[13]._cmdID, Win32.MF_BYCOMMAND | (settings.ReadingExportSettings ? Win32.MF_CHECKED : Win32.MF_UNCHECKED));
+            SaveSettings();
+        }
+
         public void SetToolBarIcon()
         {
             toolbarIcons tbIconsOld = new toolbarIcons();
@@ -485,6 +510,11 @@ namespace NppMarkdownPanel
             Win32.WriteIniValue("Options", "AllowAllExtensions", settings.AllowAllExtensions.ToString(), iniFilePath);
             Win32.WriteIniValue("Options", "RenderingEngine", settings.RenderingEngine, iniFilePath);
             Win32.WriteIniValue("Options", "ShowOutline", settings.ShowOutline.ToString(), iniFilePath);
+            Win32.WriteIniValue("Options", "ReadingZoom", settings.ReadingZoom.ToString(System.Globalization.CultureInfo.InvariantCulture), iniFilePath);
+            Win32.WriteIniValue("Options", "ReadingWidth", settings.ReadingWidth.ToString(), iniFilePath);
+            Win32.WriteIniValue("Options", "ReadingTheme", settings.ReadingTheme, iniFilePath);
+            Win32.WriteIniValue("Options", "ReadingExportToc", settings.ReadingExportToc.ToString(), iniFilePath);
+            Win32.WriteIniValue("Options", "ReadingExportSettings", settings.ReadingExportSettings.ToString(), iniFilePath);
         }
         private void ShowAboutDialog()
         {

@@ -25,6 +25,8 @@ namespace Webview2Viewer
         public Action AfterInitCompletedAction { get; set; }
         public Action<int> CheckboxToggleAction { get; set; }
         public Action<int> RadioToggleAction { get; set; }
+        public Action<string, string> ReadingSettingsChangedAction { get; set; }
+        public Action<string> PanelActionRequested { get; set; }
 
         private string currentBody;
         private string currentStyle;
@@ -99,6 +101,17 @@ namespace Webview2Viewer
             if (e.IsSuccess)
             {
                 webViewInitialized = true;
+                try
+                {
+                    // Offline assets (MathJax runtime and the STIX2 font) live next to this
+                    // assembly in the plugin's lib folder; expose them to the preview page.
+                    var assetsRoot = Path.GetDirectoryName(typeof(Webview2WebbrowserControl).Assembly.Location);
+                    webView.CoreWebView2.SetVirtualHostNameToFolderMapping(
+                        "markdownpanel-assets", assetsRoot, CoreWebView2HostResourceAccessKind.Allow);
+                }
+                catch (Exception)
+                {
+                }
                 if (AfterInitCompletedAction != null) AfterInitCompletedAction();
             }
             else
@@ -277,7 +290,11 @@ namespace Webview2Viewer
                     ExecuteWebviewAction(new Action(async () =>
                     {
                         await webView.ExecuteScriptAsync(
-                            "(function(){var om=document.getElementById('outline-main');if(om){om.innerHTML='" + HttpUtility.JavaScriptStringEncode(currentBody) + "';if(window.buildOutline)window.buildOutline();}else{document.body.innerHTML='" + HttpUtility.JavaScriptStringEncode(currentBody) + "';}})();" +
+                            "(function(){var om=document.getElementById('outline-main');var root=om||document.body;" +
+                            "if(window.clearTypesetMath)window.clearTypesetMath(root);" +
+                            "if(om){om.innerHTML='" + HttpUtility.JavaScriptStringEncode(currentBody) + "';if(window.buildOutline)window.buildOutline();}else{document.body.innerHTML='" + HttpUtility.JavaScriptStringEncode(currentBody) + "';}" +
+                            "if(window.reviveWidgetScripts)window.reviveWidgetScripts(root);" +
+                            "if(window.typesetMath)window.typesetMath(root);})();" +
                             "if(typeof mermaid!=='undefined'){mermaid.run();}"
                         );
                         await webView.ExecuteScriptAsync(checkboxToggleScript);
@@ -385,6 +402,18 @@ namespace Webview2Viewer
         {
             string message = e.TryGetWebMessageAsString();
 
+            // The reading panel speaks first: one action per press.
+            if (message != null && message.StartsWith("markdownPanelAction;"))
+            {
+                var request = message.Split(new[] { ';' }, 2);
+                if (request.Length > 1 && PanelActionRequested != null)
+                {
+                    try { PanelActionRequested(request[1]); }
+                    catch (Exception) { }
+                }
+                return;
+            }
+
             var splittedParams = message.Split(';');
             if (splittedParams.Length > 1)
             {
@@ -435,6 +464,19 @@ namespace Webview2Viewer
                     {
                     }
                 }
+                else if (action == "readingSetting" && splittedParams.Length > 2)
+                {
+                    try
+                    {
+                        if (ReadingSettingsChangedAction != null)
+                        {
+                            ReadingSettingsChangedAction(splittedParams[1], splittedParams[2]);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                    }
+                }
             }
         }
 
@@ -454,12 +496,39 @@ namespace Webview2Viewer
             blockScrollUpdates = true;
         }
 
-        public void ExportToPdf(string filePath)
+        public Task<bool> ExportToPdf(string filePath)
         {
-            if (!IsInitialized()) return;
+            var completion = new TaskCompletionSource<bool>();
+            if (!IsInitialized())
+            {
+                completion.SetResult(false);
+                return completion.Task;
+            }
             ExecuteWebviewAction(new Action(async () =>
             {
-                await webView.CoreWebView2.PrintToPdfAsync(filePath);
+                try
+                {
+                    // Paper is paper: no page header, no page number, no
+                    // date, and no screen background behind the text.
+                    var printSettings = webView.CoreWebView2.Environment.CreatePrintSettings();
+                    printSettings.ShouldPrintHeaderAndFooter = false;
+                    printSettings.ShouldPrintBackgrounds = false;
+                    completion.SetResult(await webView.CoreWebView2.PrintToPdfAsync(filePath, printSettings));
+                }
+                catch (Exception)
+                {
+                    completion.SetResult(false);
+                }
+            }));
+            return completion.Task;
+        }
+
+        public void PostMessageToPage(string message)
+        {
+            if (!IsInitialized()) return;
+            ExecuteWebviewAction(new Action(() =>
+            {
+                webView.CoreWebView2.PostWebMessageAsString(message);
             }));
         }
 

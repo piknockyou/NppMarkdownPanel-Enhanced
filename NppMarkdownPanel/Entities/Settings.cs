@@ -10,7 +10,7 @@ namespace NppMarkdownPanel.Entities
     {
         public const string DefaultCssFile = "style.css";
         public const string DefaultDarkModeCssFile = "style-dark.css";
-        public const string DEFAULT_SUPPORTED_FILE_EXT = "md,mkd,mdwn,mdown,mdtxt,markdown,txt";
+        public const string DEFAULT_SUPPORTED_FILE_EXT = "md,qmd,mkd,mdwn,mdown,mdtxt,markdown,txt";
 
         public const string RENDERING_ENGINE_WEBVIEW1_IE11 = "IE11";
         public const string RENDERING_ENGINE_WEBVIEW2_EDGE = "EDGE";
@@ -30,6 +30,11 @@ namespace NppMarkdownPanel.Entities
         public bool AutoShowPanel { get; set; }
         public bool EnableThreeStateToggle { get; set; }
         public bool ShowOutline { get; set; }
+        public double ReadingZoom { get; set; }
+        public int ReadingWidth { get; set; }
+        public string ReadingTheme { get; set; }
+        public bool ReadingExportToc { get; set; }
+        public bool ReadingExportSettings { get; set; }
 
         public string PreProcessorCommandFilename { get; set; }
         public string PreProcessorArguments { get; set; }
