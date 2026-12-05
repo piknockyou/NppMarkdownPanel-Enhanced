@@ -12,7 +12,23 @@ if (Test-Path NppMarkdownPanel\mathjax-fonts\) { Copy-Item -Force -Recurse -Path
 function makeReleaseZip($filename, $targetPlattform)
 {
 	$zipName = "Release\NppMarkdownPanel-" + (Get-Item $filename).VersionInfo.FileVersion + "-" + $targetPlattform + ".zip"
-	Compress-Archive -LiteralPath $filename, 'Release\lib\', 'README.md', 'help\', 'License.txt', "NppMarkdownPanel\style.css" , "NppMarkdownPanel\style-dark.css" -DestinationPath $zipName -Force
+	$items = @(
+		$filename,
+		'Release\lib\',
+		'README.md',
+		'help\',
+		'License.txt',
+		'NppMarkdownPanel\style.css',
+		'NppMarkdownPanel\style-upstream.css',
+		'NppMarkdownPanel\style-dark.css',
+		'NppMarkdownPanel\style-light.css',
+		'NppMarkdownPanel\style-dark-neutral.css',
+		'NppMarkdownPanel\reading-panel.js',
+		'NppMarkdownPanel\reading-panel-reader.js',
+		'NppMarkdownPanel\reading-panel-reader-toconly.js',
+		'NppMarkdownPanel\reading-panel-reader-settingsonly.js'
+	)
+	Compress-Archive -LiteralPath $items -DestinationPath $zipName -Force
 }
 
 makeReleaseZip "NppMarkdownPanel\bin\Release\NppMarkdownPanel.dll" "x86"
